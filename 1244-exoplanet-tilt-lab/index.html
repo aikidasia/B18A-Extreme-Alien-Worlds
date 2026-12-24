@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Exoplanet Tilt Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-glass: rgba(10, 17, 36, 0.84);
+      --bg-glass-strong: rgba(12, 20, 42, 0.94);
+      --border-glass: rgba(148, 163, 184, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-dim: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050814;
+      color: var(--text-main);
+      font-family: 'Varela Round', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #sim-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= OVERLAYS & MODALS ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .title-overlay {
+      background: radial-gradient(circle at 50% 48%, rgba(5, 10, 24, 0.25), rgba(4, 8, 18, 0.72));
+    }
+
+    .title-card {
+      width: min(500px, 94vw);
+      background: rgba(10, 18, 38, 0.86);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 22px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-eyebrow {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 12px;
+      background: linear-gradient(90deg, #e0f2fe 0%, #38bdf8 50%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-tagline {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .title-legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .title-legend span {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .btn-primary {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: #04101f;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 26px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-launch {
+      font-size: 18px;
+      padding: 14px 38px;
+      border-radius: 14px;
+    }
+
+    .btn-secondary {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 9px 16px;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    .btn-secondary:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-ghost {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      min-height: 36px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { color: var(--text-main); border-color: var(--cyan); }
+
+    /* ================= HUD LAYER ================= */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: 336px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .status-pill, .event-pill, .btn-chip {
+      pointer-events: auto;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .event-pill {
+      padding: 7px 13px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      animation: pulseGlow 1.3s ease-in-out infinite;
+    }
+    .event-flare { border-color: var(--rose); color: #fecdd3; background: rgba(136, 19, 55, 0.85); }
+    .event-warn { border-color: var(--amber); color: #fef3c7; background: rgba(120, 53, 15, 0.85); }
+    .event-wobble { border-color: var(--violet); color: #ede9fe; background: rgba(76, 29, 149, 0.85); }
+    .event-storm { border-color: var(--cyan); color: #e0f2fe; background: rgba(12, 74, 110, 0.85); }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .btn-chip {
+      padding: 7px 12px;
+      min-height: 36px;
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-chip:hover { border-color: var(--cyan); background: rgba(15, 29, 58, 0.95); }
+    .btn-icon { padding: 7px 11px; }
+
+    /* ================= TEMPERATURE & HABITABILITY GAUGES ================= */
+    .gauges-panel {
+      position: fixed;
+      left: 214px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 244px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .gauge-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .gauge-row:last-child { margin-bottom: 0; }
+
+    .gauge-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .gauge-track {
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width 0.15s linear, background-color 0.2s ease;
+    }
+
+    .gauge-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      text-align: right;
+      color: var(--text-main);
+    }
+
+    .gauge-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.2);
+      margin: 7px 0;
+    }
+
+    .hab-val { color: var(--emerald); }
+
+    .stability-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 5px;
+    }
+    .stability-line strong {
+      font-family: 'Chakra Petch', sans-serif;
+      color: var(--cyan);
+    }
+
+    /* ================= RIGHT CONTROL DOCK ================= */
+    .control-dock {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 306px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .mobile-tabs {
+      display: none;
+    }
+
+    .dock-section {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .control-group {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .control-val {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      height: 22px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .preset-btn {
+      font-family: 'Varela Round', sans-serif;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 6px 4px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      color: #04101f;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .moon-group { padding: 0; background: transparent; border: none; }
+
+    .moon-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      min-height: 50px;
+      background: rgba(30, 41, 59, 0.82);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .moon-toggle.active {
+      background: rgba(76, 29, 149, 0.42);
+      border-color: var(--violet);
+      box-shadow: 0 0 14px rgba(167, 139, 250, 0.22);
+    }
+    .moon-icon { font-size: 22px; }
+    .moon-text { display: flex; flex-direction: column; gap: 2px; }
+    .moon-text strong { font-family: 'Chakra Petch', sans-serif; font-size: 13px; }
+    .moon-text small { font-size: 11px; color: var(--text-muted); }
+
+    .sim-controls {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .sim-btn, .speed-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-glass);
+      border-radius: 9px;
+      padding: 8px 10px;
+      min-height: 38px;
+      cursor: pointer;
+    }
+    .sim-btn { flex: 1; }
+    .speed-group { display: flex; gap: 4px; }
+    .speed-btn { padding: 8px 9px; }
+    .speed-btn.active { background: var(--emerald); color: #04101f; border-color: var(--emerald); }
+
+    /* ================= MODALS (TUTORIAL, CONCEPTS, BADGES) ================= */
+    .modal-backdrop {
+      background: rgba(4, 8, 20, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 30;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-glass-strong);
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-eyebrow {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .modal-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 22px;
+      margin: 0;
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      color: var(--emerald);
+      margin-top: 2px;
+    }
+
+    .tut-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
+    .tut-tip {
+      font-size: 13px;
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.32);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tut-dots { display: flex; gap: 7px; }
+    .tut-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+    }
+    .tut-dot.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .modal-nav { display: flex; gap: 8px; }
+
+    /* Concept Pop-Up */
+    .concept-card { width: min(470px, 92vw); }
+    .concept-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .concept-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 2px solid var(--cyan);
+      background: rgba(15, 23, 42, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .concept-term {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .concept-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 20px;
+      margin: 2px 0 0;
+    }
+    .concept-block {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 11px;
+      padding: 9px 12px;
+      margin-bottom: 9px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+    .concept-block strong {
+      display: block;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+    .concept-block p { margin: 0; }
+    .concept-block.real-world { border-color: rgba(52, 211, 153, 0.35); }
+    .concept-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+    /* Badges Modal */
+    .badges-card { width: min(680px, 94vw); }
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 10px;
+    }
+    .badge-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .badge-card.unlocked {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+    .badge-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+    .badge-icon { font-size: 24px; }
+    .badge-title { font-family: 'Chakra Petch', sans-serif; font-size: 15px; }
+    .badge-sub { font-size: 12px; color: var(--text-dim); }
+    .badge-status {
+      margin-left: auto;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-dim);
+    }
+    .badge-card.unlocked .badge-status {
+      background: var(--accent);
+      color: #04101f;
+    }
+    .badge-summary, .badge-hint {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin: 0 0 7px;
+    }
+    .badge-fact {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #bae6fd;
+      background: rgba(14, 116, 144, 0.2);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    /* Badge Toast */
+    .badge-toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: rgba(10, 20, 44, 0.94);
+      border: 2px solid var(--emerald);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 25;
+    }
+    .toast-icon { font-size: 26px; }
+    .toast-eyebrow {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--emerald);
+    }
+    .toast-title { font-family: 'Chakra Petch', sans-serif; font-size: 14px; }
+
+    /* ================= RESPONSIVE: EDITOR PANE & COMPACT LANDSCAPE ================= */
+    @media (max-width: 960px) and (min-width: 681px) {
+      .control-dock { width: 268px; padding: 11px; gap: 8px; }
+      .top-bar { right: 292px; }
+      .gauges-panel { left: 174px; width: 214px; padding: 8px 10px; }
+    }
+
+    @media (max-height: 480px) and (min-width: 681px) {
+      .control-dock { width: 274px; padding: 7px 9px; gap: 5px; top: 8px; bottom: 8px; right: 8px; }
+      .dock-section { gap: 5px; }
+      .control-group { padding: 5px 8px; border-radius: 9px; }
+      .control-header { margin-bottom: 2px; font-size: 11px; }
+      .control-val { font-size: 12px; }
+      input[type="range"] { height: 16px; }
+      .preset-row { grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+      .preset-btn { font-size: 10px; padding: 3px 2px; min-height: 24px; }
+      .moon-toggle { padding: 5px 8px; min-height: 36px; gap: 7px; }
+      .moon-icon { font-size: 16px; }
+      .moon-text strong { font-size: 11px; }
+      .moon-text small { font-size: 10px; }
+      .sim-btn, .speed-btn { padding: 5px 7px; min-height: 30px; font-size: 11px; }
+      .top-bar { right: 292px; top: 8px; }
+      .gauges-panel { left: 172px; bottom: 10px; width: 210px; padding: 7px 9px; }
+      .gauge-row { margin-bottom: 4px; }
+
+      .modal-card { padding: 12px 16px; max-height: 94dvh; border-radius: 16px; }
+      .modal-top { margin-bottom: 8px; }
+      .modal-title { font-size: 17px; }
+      .modal-subtitle { font-size: 11px; }
+      .tut-canvas { max-height: 118px; width: auto; max-width: 100%; margin: 0 auto 8px; }
+      .modal-body { font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
+      .tut-tip { font-size: 11px; padding: 5px 9px; margin-bottom: 8px; }
+      .btn-primary { padding: 8px 18px; min-height: 34px; font-size: 13px; }
+      .btn-secondary { padding: 6px 12px; min-height: 34px; font-size: 12px; }
+      .btn-ghost { padding: 4px 10px; min-height: 30px; font-size: 12px; }
+    }
+
+    /* ================= RESPONSIVE: PORTRAIT PHONES (390x844) ================= */
+    @media (max-width: 680px) {
+      .top-bar {
+        left: 54px; /* clear top-left host Play menu */
+        right: 12px;
+        top: max(10px, env(safe-area-inset-top));
+        gap: 6px;
+      }
+      .status-pill { font-size: 12px; padding: 6px 10px; }
+      .btn-chip { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+
+      .gauges-panel {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        bottom: 294px;
+        padding: 8px 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 12px;
+      }
+      .gauge-divider, .stability-line { display: none; }
+      .gauge-row { margin-bottom: 0; grid-template-columns: 56px 1fr 44px; gap: 6px; }
+
+      .control-dock {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        width: auto;
+        max-height: 275px;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .mobile-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .tab-btn {
+        font-family: 'Chakra Petch', sans-serif;
+        font-size: 13px;
+        min-height: 36px;
+        border-radius: 9px;
+        border: 1px solid var(--border-glass);
+        background: rgba(30, 41, 59, 0.78);
+        color: var(--text-muted);
+      }
+      .tab-btn.active {
+        background: var(--cyan);
+        color: #04101f;
+        border-color: var(--cyan);
+      }
+
+      .dock-section { display: none; }
+      .dock-section.mobile-active { display: flex; gap: 8px; }
+      .preset-row { grid-template-columns: repeat(4, 1fr); }
+      .preset-btn { font-size: 11px; padding: 5px 2px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sim-canvas"></canvas>
+  <div id="ui-root"></div>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

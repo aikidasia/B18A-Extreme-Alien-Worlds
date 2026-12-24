@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Binary Star Slingshot — Sagittarius A* Observatory</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090b1a;
+      --bg-panel: rgba(13, 18, 42, 0.88);
+      --bg-panel-solid: #0f1533;
+      --border-glow: rgba(108, 198, 255, 0.34);
+      --border-amber: rgba(255, 190, 92, 0.45);
+      --text-main: #eef5ff;
+      --text-muted: #a6b9dc;
+      --accent-cyan: #5ce1ff;
+      --accent-amber: #ffbe5c;
+      --accent-violet: #b689ff;
+      --accent-danger: #ff6b7a;
+      --accent-success: #5cf2b4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-screen UI overlay container */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: rgba(20, 30, 68, 0.9);
+      border: 1px solid var(--border-glow);
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(32, 48, 102, 0.96);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+      border-color: rgba(154, 236, 255, 0.75);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(92, 225, 255, 0.35), 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+      border-color: rgba(255, 219, 148, 0.8);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(255, 190, 92, 0.35), 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-ghost {
+      background: rgba(14, 20, 46, 0.72);
+      border-color: rgba(166, 185, 220, 0.3);
+      color: var(--text-muted);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    /* Title Screen */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(28px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
+      background: radial-gradient(circle at 50% 48%, rgba(9, 11, 26, 0.16) 0%, rgba(9, 11, 26, 0.74) 72%, rgba(9, 11, 26, 0.92) 100%);
+      text-align: center;
+    }
+
+    .title-header {
+      max-width: 680px;
+      margin-top: 4vh;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      background: rgba(13, 22, 54, 0.82);
+      border: 1px solid rgba(92, 225, 255, 0.35);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 14px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 0 28px rgba(92, 225, 255, 0.45), 0 4px 12px rgba(0, 0, 0, 0.85);
+    }
+
+    .title-sub {
+      margin: 12px auto 0;
+      max-width: 540px;
+      font-size: clamp(14px, 2.2vw, 17px);
+      line-height: 1.45;
+      color: #d7e4fb;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+
+    .title-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 3vh;
+    }
+
+    .title-cta {
+      font-size: 18px;
+      padding: 14px 32px;
+      min-height: 54px;
+      border-radius: 14px;
+    }
+
+    .title-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      background: rgba(9, 13, 32, 0.72);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(166, 185, 220, 0.22);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 8px 13px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-mission {
+      max-width: 380px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .hud-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .hud-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      min-width: 82px;
+    }
+
+    .metric-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .metric-val.hvs {
+      color: var(--accent-success);
+      text-shadow: 0 0 12px rgba(92, 242, 180, 0.45);
+    }
+
+    .metric-val.amber {
+      color: var(--accent-amber);
+    }
+
+    .badge-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--accent-amber);
+      color: #090b1a;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Bottom Dock (Tutorial / Trace Telemetry / Aim Controls) */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .dock-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 14px;
+      padding: 12px 16px;
+      max-width: 620px;
+      width: 100%;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .dock-banner.amber {
+      border-color: var(--border-amber);
+    }
+
+    .dock-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dock-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .dock-banner.amber .dock-title {
+      color: var(--accent-amber);
+    }
+
+    .dock-body {
+      font-size: 14px;
+      color: #e6f0ff;
+      line-height: 1.38;
+    }
+
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Trace progress bar */
+    .trace-bar-wrap {
+      margin-top: 7px;
+      height: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .trace-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-success));
+      transition: width 0.08s linear;
+    }
+
+    .aim-strip {
+      background: rgba(10, 15, 36, 0.78);
+      border: 1px solid rgba(108, 198, 255, 0.25);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .aim-strip strong {
+      color: #ffffff;
+    }
+
+    /* Modals (Concept Popup & Field Journal) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(5, 8, 20, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-glow);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 32px rgba(92, 225, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .modal-card.journal-card {
+      max-width: 680px;
+    }
+
+    .modal-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid rgba(108, 198, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+      margin-bottom: 2px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dce8fc;
+    }
+
+    .vocab-box {
+      background: rgba(24, 38, 82, 0.65);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 14px;
+    }
+
+    .vocab-box strong {
+      color: var(--accent-cyan);
+    }
+
+    .realworld-box {
+      background: rgba(45, 30, 76, 0.55);
+      border-left: 3px solid var(--accent-amber);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-size: 14px;
+    }
+
+    .realworld-box strong {
+      color: var(--accent-amber);
+    }
+
+    .modal-footer {
+      padding: 12px 20px 16px;
+      border-top: 1px solid rgba(108, 198, 255, 0.16);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Journal Entry Cards */
+    .journal-entry {
+      background: rgba(19, 28, 62, 0.8);
+      border: 1px solid rgba(108, 198, 255, 0.25);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+
+    .journal-entry.locked {
+      opacity: 0.58;
+      border-style: dashed;
+    }
+
+    .journal-entry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .journal-entry-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .journal-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(92, 242, 180, 0.18);
+      color: var(--accent-success);
+    }
+
+    .journal-tag.locked {
+      background: rgba(166, 185, 220, 0.16);
+      color: var(--text-muted);
+    }
+
+    .journal-meta {
+      font-size: 12px;
+      color: var(--accent-amber);
+      margin-top: 6px;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: calc(76px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(15, 28, 64, 0.94);
+      border: 1px solid var(--accent-success);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    /* Responsive adjustments for mobile portrait & compact landscape */
+    @media (max-width: 760px) {
+      #ui-overlay {
+        padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+
+      #hud-top {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      /* Leave top-left clearance for host menu on mobile */
+      .hud-mission {
+        order: 3;
+        width: 100%;
+        max-width: none;
+        padding: 6px 10px;
+      }
+
+      .hud-telemetry {
+        margin-left: auto;
+        gap: 10px;
+        padding: 6px 10px;
+      }
+
+      .metric {
+        min-width: 64px;
+      }
+
+      .metric-val {
+        font-size: 16px;
+      }
+
+      .hud-label {
+        font-size: 10px;
+      }
+
+      .hud-value {
+        font-size: 13px;
+      }
+
+      .hud-sub {
+        font-size: 11px;
+      }
+
+      .dock-banner {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+        gap: 10px;
+      }
+
+      .dock-actions {
+        justify-content: flex-end;
+      }
+
+      .aim-strip {
+        font-size: 12px;
+        padding: 5px 11px;
+        gap: 8px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .title-header {
+        margin-top: 0;
+      }
+      .title-main {
+        font-size: 30px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      .title-footer {
+        margin-bottom: 0;
+      }
+      .hud-sub {
+        display: none;
+      }
+      .dock-banner {
+        flex-direction: row;
+        padding: 8px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Title Screen Overlay (over live animated Sgr A* scene) -->
+  <div id="title-screen">
+    <div class="title-header">
+      <div class="title-eyebrow">Sagittarius A* Galactic Dynamics Lab</div>
+      <h1 class="title-main">BINARY STAR SLINGSHOT</h1>
+      <p class="title-sub">
+        Aim tight binary star pairs past our galaxy's supermassive black hole, trigger the
+        <strong>Hills Mechanism</strong> at 1,000+ km/s, and trace runaway hypervelocity stars back to the galactic core.
+      </p>
+    </div>
+    <div class="title-footer">
+      <button id="btn-start" class="btn btn-primary title-cta" disabled>Start Investigation</button>
+      <div id="title-hint" class="title-hint">Drag to aim binary stars • Trace hypervelocity streaks back to Sgr A*</div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-overlay" class="hidden">
+    <div id="hud-top">
+      <div class="hud-card hud-mission interactive">
+        <div id="hud-mission-label" class="hud-label">Mission 1 of 4</div>
+        <div id="hud-mission-title" class="hud-value">First Hills Slingshot</div>
+        <div id="hud-mission-goal" class="hud-sub">Eject a star at 1,000+ km/s and trace it back to Sgr A*</div>
+      </div>
+
+      <div class="hud-cluster">
+        <div class="hud-card hud-telemetry">
+          <div class="metric">
+            <span class="hud-label">Ejection Speed</span>
+            <span id="hud-speed" class="metric-val">0 km/s</span>
+          </div>
+          <div class="metric">
+            <span class="hud-label">HVS Traced</span>
+            <span id="hud-traced" class="metric-val amber">0 / 4</span>
+          </div>
+        </div>
+
+        <div class="hud-cluster interactive">
+          <button id="btn-journal" class="btn btn-sm" aria-label="Open Field Journal">
+            <span>Journal</span>
+            <span id="journal-count" class="badge-dot">0</span>
+          </button>
+          <button id="btn-reset" class="btn btn-sm" aria-label="Reset Launch">Reset</button>
+          <button id="btn-mute" class="btn btn-sm" aria-label="Toggle Audio">Sound: On</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <!-- Interactive Tutorial Banner -->
+      <div id="tutorial-banner" class="dock-banner interactive hidden">
+        <div class="dock-text">
+          <div id="tut-step-label" class="dock-title">Tutorial • Step 1 of 3</div>
+          <div id="tut-body" class="dock-body"></div>
+        </div>
+        <div class="dock-actions">
+          <button id="btn-tut-skip" class="btn btn-ghost btn-sm">Skip</button>
+          <button id="btn-tut-next" class="btn btn-primary btn-sm">Next</button>
+        </div>
+      </div>
+
+      <!-- Reverse Telemetry Trace-Back Banner -->
+      <div id="trace-banner" class="dock-banner amber interactive hidden">
+        <div class="dock-text">
+          <div id="trace-title" class="dock-title">Reverse Telemetry Ready</div>
+          <div id="trace-body" class="dock-body">
+            Drag backward along the white ejection streak toward Sagittarius A* (or tap Auto-Trace) to confirm its galactic-center origin.
+          </div>
+          <div class="trace-bar-wrap">
+            <div id="trace-bar-fill" class="trace-bar-fill"></div>
+          </div>
+        </div>
+        <div class="dock-actions">
+          <button id="btn-auto-trace" class="btn btn-amber btn-sm">Auto-Trace</button>
+        </div>
+      </div>
+
+      <!-- Compact Control Hint Strip -->
+      <div id="aim-strip" class="aim-strip">
+        <span id="aim-hint-text">Drag from the binary pair to aim into the glowing Tidal Breakup Radius</span>
+        <span id="aim-status-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- Educational Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div id="concept-eyebrow" class="modal-eyebrow">Astrophysics Concept</div>
+          <h2 id="concept-title" class="modal-title">The Hills Mechanism</h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p id="concept-summary" style="margin:0;"></p>
+        <div class="vocab-box">
+          <strong>Plain-Language Term:</strong>
+          <span id="concept-vocab"></span>
+        </div>
+        <div class="realworld-box">
+          <strong>Real-World Astronomy:</strong>
+          <span id="concept-realworld"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-close" class="btn btn-primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Investigator's Field Journal / History Log Modal -->
+  <div id="journal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card journal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">Investigator's Field Journal</div>
+          <h2 class="modal-title">Hypervelocity History Logs</h2>
+        </div>
+        <button id="btn-journal-close" class="btn btn-sm">Close</button>
+      </div>
+      <div id="journal-list" class="modal-body"></div>
+      <div class="modal-footer">
+        <span id="journal-stats" style="margin-right:auto; font-size:13px; color:var(--text-muted);"></span>
+        <button id="btn-journal-done" class="btn btn-primary btn-sm">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

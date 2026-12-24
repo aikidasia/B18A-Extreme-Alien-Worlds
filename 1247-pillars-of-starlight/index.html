@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Pillars of Starlight — Eagle Nebula Observatory</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-glass: rgba(8, 13, 25, 0.84);
+      --bg-glass-strong: rgba(7, 11, 22, 0.94);
+      --border-gold: rgba(245, 184, 65, 0.38);
+      --border-teal: rgba(56, 189, 248, 0.35);
+      --border-rose: rgba(244, 114, 144, 0.42);
+      --gold: #f5b841;
+      --gold-soft: #fde68a;
+      --teal: #38bdf8;
+      --rose: #f47290;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #040711;
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 55% 38%, rgba(6, 12, 24, 0.25) 0%, rgba(4, 7, 16, 0.78) 100%);
+      pointer-events: auto;
+      transition: opacity 0.45s ease;
+    }
+
+    #title-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(155deg, rgba(10, 17, 33, 0.88) 0%, rgba(18, 12, 26, 0.9) 100%);
+      border: 1px solid rgba(245, 184, 65, 0.48);
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 40px rgba(245, 184, 65, 0.12);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(32px, 5.5vw, 48px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(120deg, #fff8e1 0%, #f5b841 48%, #f47290 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(245, 184, 65, 0.2);
+    }
+
+    .title-subtitle {
+      margin: 0 0 18px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--gold-soft);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 1px solid rgba(253, 230, 138, 0.7);
+      background: linear-gradient(135deg, #d98a1a 0%, #f5b841 55%, #e86f88 100%);
+      color: #090d18;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(245, 184, 65, 0.34);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 32px rgba(245, 184, 65, 0.48);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--bg-glass);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      line-height: 1.15;
+    }
+
+    .hud-wavelength-badge {
+      border-color: var(--border-teal);
+    }
+
+    .hud-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 10px var(--teal);
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: var(--bg-glass);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--gold);
+      background: rgba(18, 28, 48, 0.92);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Interactive Tutorial Banner */
+    #tutorial-banner {
+      margin: 8px auto 0;
+      max-width: 600px;
+      width: 100%;
+      background: linear-gradient(135deg, rgba(12, 22, 42, 0.92), rgba(24, 15, 32, 0.92));
+      border: 1px solid rgba(245, 184, 65, 0.65);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tutorial-step-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.42;
+      color: #f1f5f9;
+      margin: 0;
+    }
+
+    .tutorial-skip {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 36px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tutorial-skip:hover {
+      color: #fff;
+      border-color: var(--gold);
+    }
+
+    /* Toast Notification for Newly Unveiled Knots */
+    #toast-banner {
+      position: fixed;
+      bottom: calc(90px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(14, 24, 44, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+    }
+
+    /* Middle Region (Telemetry Panel on Right) */
+    #middle-region {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      min-height: 0;
+      padding: 8px 0;
+    }
+
+    #telemetry-card {
+      width: 310px;
+      max-width: 100%;
+      background: var(--bg-glass-strong);
+      border: 1px solid rgba(245, 184, 65, 0.45);
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(10px);
+    }
+
+    .telemetry-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .telemetry-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+
+    .telemetry-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .telemetry-status.protostar { color: #fbbf24; }
+    .telemetry-status.obscured { color: #f47290; }
+    .telemetry-status.ambient { color: #38bdf8; }
+
+    .close-mini {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .close-mini:hover {
+      color: #fff;
+      border-color: var(--gold);
+    }
+
+    #oscilloscope-canvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+      border-radius: 8px;
+      background: rgba(3, 8, 18, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      margin-bottom: 9px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .telemetry-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .telemetry-cell-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+    }
+
+    .telemetry-cell-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    .telemetry-note {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    /* Bottom Observatory Console */
+    #bottom-console {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .console-group {
+      background: var(--bg-glass);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 7px 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      min-height: 44px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      transition: all 0.16s ease;
+    }
+
+    .filter-btn .f-name {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .filter-btn .f-um {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    .filter-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .filter-btn.active[data-filter="hubble"] {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--teal);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    }
+
+    .filter-btn.active[data-filter="nircam"] {
+      background: rgba(245, 184, 65, 0.24);
+      border-color: var(--gold);
+      color: #fef3c7;
+      box-shadow: 0 0 16px rgba(245, 184, 65, 0.32);
+    }
+
+    .filter-btn.active[data-filter="miri"] {
+      background: rgba(244, 114, 144, 0.24);
+      border-color: var(--rose);
+      color: #ffe4e6;
+      box-shadow: 0 0 16px rgba(244, 114, 144, 0.32);
+    }
+
+    .timelapse-group {
+      flex: 1;
+      min-width: 240px;
+      max-width: 440px;
+      justify-content: space-between;
+    }
+
+    .play-toggle {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold);
+      background: rgba(245, 184, 65, 0.16);
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 12px;
+      flex-shrink: 0;
+    }
+
+    .play-toggle.playing {
+      background: rgba(245, 184, 65, 0.32);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    .slider-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 110px;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+
+    .slider-title {
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+    }
+
+    .slider-years {
+      color: var(--gold-soft);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    #timelapse-slider {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      height: 22px;
+      margin: 0;
+    }
+
+    /* Modals (Concept Popup, Field Guide Glossary, Mission Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 6, 14, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(11, 18, 36, 0.97), rgba(20, 12, 28, 0.97));
+      border: 1px solid rgba(245, 184, 65, 0.55);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+
+    .modal-body {
+      margin: 0 0 16px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .vocab-callout {
+      background: rgba(245, 184, 65, 0.09);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 11px 14px;
+      margin-bottom: 18px;
+    }
+
+    .vocab-callout-term {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .vocab-callout-def {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #f8fafc;
+      margin: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Field Guide Drawer */
+    .glossary-card {
+      max-width: 680px;
+    }
+
+    .glossary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .glossary-item-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+
+    .glossary-pron {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-left: 6px;
+    }
+
+    .glossary-cat {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .glossary-short {
+      font-size: 14px;
+      color: #f8fafc;
+      margin: 0 0 6px;
+      line-height: 1.4;
+    }
+
+    .glossary-detail {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 0 0 6px;
+      line-height: 1.45;
+    }
+
+    .glossary-real {
+      font-size: 12px;
+      color: #fda4af;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* Responsive adjustments for editor-pane (~820px) & phone viewports */
+    @media (max-width: 860px) {
+      #ui-layer {
+        padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      }
+      .hud-plate {
+        padding: 6px 10px;
+      }
+      .hud-stat-value {
+        font-size: 16px;
+      }
+      #telemetry-card {
+        width: 280px;
+        padding: 10px 12px;
+      }
+      .filter-btn {
+        padding: 6px 10px;
+      }
+      .filter-btn .f-name {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      /* Clear top-left host Play menu on phones */
+      #top-hud {
+        padding-left: 48px;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .hud-cluster {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-btn {
+        padding: 6px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .hud-wavelength-badge {
+        display: none;
+      }
+      #toast-banner {
+        bottom: calc(154px + var(--safe-bottom));
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      #tutorial-banner {
+        padding: 9px 12px;
+      }
+      .tutorial-text {
+        font-size: 13px;
+      }
+      #middle-region {
+        align-items: flex-end;
+        justify-content: center;
+      }
+      #telemetry-card {
+        width: 100%;
+      }
+      #bottom-console {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .console-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .filter-btn {
+        flex: 1;
+        align-items: center;
+        text-align: center;
+        padding: 6px 6px;
+      }
+      .filter-btn .f-um {
+        display: none;
+      }
+      .timelapse-group {
+        max-width: none;
+      }
+    }
+
+    @media (max-height: 440px) {
+      /* Compact landscape phone layout */
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      #top-hud {
+        padding-left: 48px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+      }
+      .hud-btn {
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        margin-top: 4px;
+      }
+      .tutorial-text {
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      #middle-region {
+        padding: 4px 0;
+        overflow: hidden;
+      }
+      #oscilloscope-canvas {
+        height: 28px;
+        margin-bottom: 5px;
+      }
+      #telemetry-card {
+        width: 248px;
+        max-height: 170px;
+        overflow-y: auto;
+        padding: 6px 9px;
+      }
+      .telemetry-title {
+        font-size: 13px;
+      }
+      .telemetry-status {
+        font-size: 10px;
+      }
+      .telemetry-grid {
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+      .telemetry-cell {
+        padding: 3px 6px;
+      }
+      .telemetry-cell-val {
+        font-size: 11px;
+      }
+      .telemetry-note {
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      .console-group {
+        padding: 4px 7px;
+      }
+      .filter-btn {
+        min-height: 36px;
+        padding: 3px 8px;
+      }
+      .filter-btn .f-um {
+        display: none;
+      }
+      .play-toggle {
+        min-height: 36px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Eagle Nebula · M16 Observatory</div>
+      <h1 class="title-heading">Pillars of Starlight</h1>
+      <p class="title-subtitle">
+        Peer inside the towering Pillars of Creation. Toggle Hubble Visible and JWST Infrared filters,
+        deploy spectroscopy probes to ignite hidden Herbig-Haro protostar jets, and watch fierce ultraviolet
+        light sculpt the nebula across 100,000 years.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Hubble &amp; JWST Filters</span>
+        <span class="title-pill">Spectroscopy Probe</span>
+        <span class="title-pill">100,000-Year Time-Lapse</span>
+      </div>
+      <button id="start-btn" class="btn-primary" disabled>Initializing Observatory…</button>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="ui-layer" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-cluster">
+          <div class="hud-plate interactive" title="Discovered Protostars &amp; Herbig-Haro Jets">
+            <div>
+              <div class="hud-stat-label">Protostars Found</div>
+              <div class="hud-stat-value" id="hud-protostars">0 / 7</div>
+            </div>
+          </div>
+          <div class="hud-plate hud-wavelength-badge interactive">
+            <span class="hud-dot" id="hud-filter-dot"></span>
+            <div>
+              <div class="hud-stat-label">Active Filter</div>
+              <div class="hud-stat-value" id="hud-filter-name" style="font-size:15px;">Hubble Visible</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <button id="glossary-btn" class="hud-btn interactive" type="button">Field Guide</button>
+          <button id="mute-btn" class="hud-btn interactive" type="button" aria-label="Toggle Audio">Sound: On</button>
+        </div>
+      </div>
+
+      <!-- Interactive Guided Tutorial -->
+      <div id="tutorial-banner" class="interactive hidden">
+        <div>
+          <div class="tutorial-step-tag" id="tutorial-title">Step 1 of 3</div>
+          <p class="tutorial-text" id="tutorial-text"></p>
+        </div>
+        <button id="tutorial-skip-btn" class="tutorial-skip" type="button">Hide Guide</button>
+      </div>
+    </div>
+
+    <!-- Middle area: Spectroscopy Telemetry Readout -->
+    <div id="middle-region">
+      <div id="telemetry-card" class="interactive hidden">
+        <div class="telemetry-header">
+          <div>
+            <h3 class="telemetry-title" id="tel-site-name">Pillar I Crown</h3>
+            <div class="telemetry-status protostar" id="tel-status">PROTOSTAR DETECTED</div>
+          </div>
+          <button id="tel-close-btn" class="close-mini" type="button" aria-label="Close Telemetry">×</button>
+        </div>
+        <canvas id="oscilloscope-canvas" width="280" height="54"></canvas>
+        <div class="telemetry-grid">
+          <div class="telemetry-cell">
+            <div class="telemetry-cell-label">Gas Density</div>
+            <div class="telemetry-cell-val" id="tel-density">—</div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-cell-label">Temperature</div>
+            <div class="telemetry-cell-val" id="tel-temp">—</div>
+          </div>
+          <div class="telemetry-cell" style="grid-column: 1 / -1;">
+            <div class="telemetry-cell-label">Dominant Molecules</div>
+            <div class="telemetry-cell-val" id="tel-molecules">—</div>
+          </div>
+        </div>
+        <p class="telemetry-note" id="tel-note"></p>
+      </div>
+    </div>
+
+    <!-- Bottom Observatory Console -->
+    <div id="bottom-console">
+      <div class="console-group interactive" role="group" aria-label="Wavelength Filters">
+        <button class="filter-btn active" data-filter="hubble" type="button">
+          <span class="f-name">Hubble Visible</span>
+          <span class="f-um">0.5–0.9 µm</span>
+        </button>
+        <button class="filter-btn" data-filter="nircam" type="button">
+          <span class="f-name">JWST Near-IR</span>
+          <span class="f-um">0.9–4.4 µm</span>
+        </button>
+        <button class="filter-btn" data-filter="miri" type="button">
+          <span class="f-name">JWST Mid-IR</span>
+          <span class="f-um">7.7–15 µm</span>
+        </button>
+      </div>
+
+      <div class="console-group timelapse-group interactive" role="group" aria-label="Time-Lapse Evolution">
+        <button id="timelapse-play-btn" class="play-toggle" type="button">Play</button>
+        <div class="slider-wrap">
+          <div class="slider-labels">
+            <span class="slider-title">Time-Lapse Evolution</span>
+            <span class="slider-years" id="timelapse-years-label">0 yrs</span>
+          </div>
+          <input id="timelapse-slider" type="range" min="0" max="100000" step="500" value="0" aria-label="Simulated Millennia">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contextual Educational Concept Popup -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge" id="concept-badge">OPTICS &amp; LIGHT</div>
+      <h2 class="modal-title" id="concept-title">Peering Through Cosmic Dust</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="vocab-callout">
+        <div class="vocab-callout-term" id="concept-vocab-term">Vocabulary</div>
+        <p class="vocab-callout-def" id="concept-vocab-def"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="concept-ok-btn" class="btn-primary" type="button">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide / Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glossary-card">
+      <div class="glossary-header">
+        <div>
+          <div class="modal-badge" style="margin-bottom:4px;">K–12 ASTRONOMY GLOSSARY</div>
+          <h2 class="modal-title" style="margin:0;">Observatory Field Guide</h2>
+        </div>
+        <button id="glossary-close-btn" class="hud-btn" type="button">Close</button>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Observatory Discovery Report -->
+  <div id="complete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-badge">OBSERVATION COMPLETE</div>
+      <h2 class="modal-title">All 7 Protostars Discovered!</h2>
+      <p class="modal-body">
+        Outstanding work, Astronomer! By combining Hubble Visible light, JWST Near- and Mid-Infrared
+        imaging, Spectroscopy Probes, and 100,000 years of UV photoevaporation, you mapped every
+        hidden star-forming nursery inside the Pillars of Creation.
+      </p>
+      <div class="vocab-callout">
+        <div class="vocab-callout-term">Observatory Data Score</div>
+        <p class="vocab-callout-def" id="complete-score-text">7 / 7 Herbig-Haro Protostars Cataloged</p>
+      </div>
+      <div class="modal-actions">
+        <button id="complete-continue-btn" class="hud-btn" type="button">Keep Exploring</button>
+        <button id="complete-restart-btn" class="btn-primary" type="button">New Observation</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

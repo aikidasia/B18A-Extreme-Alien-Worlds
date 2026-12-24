@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Star Hive Archeologist</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="theme-sapphire">
+    <!-- Title Overlay over live animated starfield -->
+    <canvas id="bg-title-canvas" aria-hidden="true"></canvas>
+
+    <section id="title-screen" class="title-screen" role="dialog" aria-label="Star Hive Archeologist Title Screen">
+      <div class="title-card">
+        <div class="title-eyebrow">STELLAR ARCHEOLOGY OBSERVATORY</div>
+        <h1 class="title-heading">STAR HIVE<br><span class="title-accent">ARCHEOLOGIST</span></h1>
+        <p class="title-subtitle">
+          Scan young sapphire Open Clusters and ancient golden Globular Clusters.
+          Read H-R Diagram cosmic clocks and simulate dense core star exchanges!
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary btn-lg" type="button">START EXPEDITION</button>
+          <button id="btn-continue" class="btn-secondary btn-lg hidden" type="button">CONTINUE RESEARCH</button>
+        </div>
+        <div class="title-footer-hint">
+          <span>Tap or click stars on the radar to plot cosmic ages (100M – 13B Years)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Playable Observatory Workspace -->
+    <div id="game-shell" class="game-shell hidden">
+      <!-- Top HUD Bar -->
+      <header class="hud-bar">
+        <div class="hud-left">
+          <div class="cluster-picker-wrap">
+            <label for="cluster-select" class="sr-only">Select Star Cluster</label>
+            <select id="cluster-select" class="cluster-select" aria-label="Select Star Cluster"></select>
+          </div>
+          <span id="cluster-type-badge" class="type-badge badge-open">OPEN CLUSTER</span>
+        </div>
+
+        <div class="hud-center">
+          <div class="stat-pill" title="Research Points">
+            <span class="stat-label">RP</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-pill rank-pill" title="Cosmic Milestone Rank">
+            <span class="stat-label">RANK</span>
+            <span id="hud-rank" class="stat-value">Stargazer</span>
+          </div>
+          <div class="stat-pill" title="Clusters Dated">
+            <span class="stat-label">DATED</span>
+            <span id="hud-dated" class="stat-value">0/6</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-glossary" class="hud-btn" type="button" title="Astronomy Glossary">Glossary</button>
+          <button id="btn-guide" class="hud-btn" type="button" title="Tour &amp; Hint">Guide</button>
+          <button id="btn-mute" class="hud-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">Audio: ON</button>
+        </div>
+      </header>
+
+      <!-- Guided Tour / Objective Strip -->
+      <div id="objective-bar" class="objective-bar">
+        <img src="assets/sprites/guide_avatar.png" alt="Dr. Lyra" class="guide-mini-avatar">
+        <div class="objective-text-wrap">
+          <div id="objective-step" class="objective-step">STEP 1 OF 3 · RADAR SCAN</div>
+          <div id="objective-msg" class="objective-msg">Tap or sweep glowing stars on the Radar to plot them on the H-R Diagram.</div>
+        </div>
+        <div class="objective-actions">
+          <button id="btn-autosweep" class="btn-chip hidden" type="button">Auto-Sweep Rest</button>
+          <button id="btn-toggle-sim" class="btn-chip btn-gold hidden" type="button">Core Star-Exchange Sim</button>
+        </div>
+      </div>
+
+      <!-- Main Split Instrument Deck -->
+      <main class="instrument-deck">
+        <!-- Left Panel: Coordinate Radar Plotter / Core Star-Exchange Simulator -->
+        <section class="panel radar-panel" aria-label="Coordinate Radar Plotter">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 id="radar-panel-title" class="panel-title">COORDINATE RADAR PLOTTER</h2>
+              <span id="radar-coords" class="telemetry-readout">RA 03h 47m · DEC +24° 07'</span>
+            </div>
+            <div class="panel-tabs">
+              <button id="tab-radar" class="tab-btn active" type="button">Radar Scan</button>
+              <button id="tab-sim" class="tab-btn" type="button">Star-Exchange Sim</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage" id="radar-stage">
+            <canvas id="radar-canvas"></canvas>
+            <!-- Radar Scan Overlay Info -->
+            <div id="radar-overlay-hud" class="canvas-corner-hud">
+              <span id="scan-progress-text">Plotted: 0 / 18</span>
+            </div>
+            <!-- N-Body Simulator Controls Bar (visible in Sim mode) -->
+            <div id="sim-controls" class="sim-controls hidden">
+              <div class="sim-mode-toggle">
+                <button id="sim-preset-globular" class="sim-btn active" type="button">Dense Globular Core</button>
+                <button id="sim-preset-open" class="sim-btn" type="button">Loose Open Cluster</button>
+              </div>
+              <div class="sim-action-row">
+                <button id="sim-btn-intruder" class="btn-primary btn-sm" type="button">Launch Intruder Star</button>
+                <button id="sim-btn-reset" class="btn-secondary btn-sm" type="button">Reset Core</button>
+                <span id="sim-event-badge" class="sim-event-badge">Core Stable · Watch Binary Pair</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Panel: H-R Diagram & Age Calibration -->
+        <section class="panel hr-panel" aria-label="Hertzsprung-Russell Diagram">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">H-R DIAGRAM <span class="vocab-dot" data-vocab="hr_diagram" title="What is an H-R Diagram?">?</span></h2>
+              <span id="hr-star-readout" class="telemetry-readout">Hover or tap any star</span>
+            </div>
+            <button id="btn-pulse-hint" class="btn-chip-sm" type="button" title="Toggle Sapphire Turnoff Hint">Sapphire Hint</button>
+          </div>
+
+          <div class="canvas-stage hr-stage" id="hr-stage">
+            <canvas id="hr-canvas"></canvas>
+          </div>
+
+          <!-- Age Calibration Control Deck -->
+          <div class="calibration-deck">
+            <div class="calib-row">
+              <div class="calib-label-group">
+                <label for="age-slider" class="calib-label">
+                  ISOCHRONE AGE CLOCK <span class="vocab-dot" data-vocab="isochrone" title="What is an Isochrone?">?</span>
+                </label>
+                <span id="age-readout" class="age-readout">150 Million Years</span>
+              </div>
+              <button id="btn-lock-age" class="btn-primary btn-sm" type="button" disabled>LOCK CLUSTER AGE</button>
+            </div>
+            <input id="age-slider" class="age-slider" type="range" min="0" max="100" step="0.5" value="8" aria-label="Cluster Age Calibration Slider">
+            <div class="calib-scale-labels">
+              <span>100M yr (Young)</span>
+              <span>1B yr</span>
+              <span>4B yr</span>
+              <span>13B yr (Ancient)</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Concept Explanation / Wizard Card (non-blocking so radar & HUD stay immediately interactive) -->
+    <aside id="wizard-modal" class="wizard-docked hidden" role="dialog" aria-labelledby="wizard-title">
+      <div class="modal-card wizard-card">
+        <div class="wizard-header">
+          <img src="assets/sprites/guide_avatar.png" alt="Dr. Lyra" class="wizard-avatar">
+          <div>
+            <div id="wizard-tag" class="wizard-tag">NEW DISCOVERY CONCEPT</div>
+            <h3 id="wizard-title" class="wizard-title">Welcome to Stellar Archeology!</h3>
+          </div>
+        </div>
+        <div id="wizard-body" class="wizard-body"></div>
+        <div id="wizard-fact" class="wizard-fact"></div>
+        <div class="modal-actions">
+          <button id="btn-wizard-ok" class="btn-primary btn-sm" type="button">GOT IT, LET'S SCAN!</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Cluster Dated Result / Milestone Modal -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-card result-card">
+        <div id="result-badge" class="result-badge">CLUSTER DATED!</div>
+        <h3 id="result-title" class="result-title">M45 — The Pleiades</h3>
+        <div class="result-stats-grid">
+          <div class="result-stat">
+            <span class="r-label">YOUR ESTIMATE</span>
+            <span id="result-est" class="r-val">120M yr</span>
+          </div>
+          <div class="result-stat">
+            <span class="r-label">ACTUAL AGE</span>
+            <span id="result-actual" class="r-val">115M yr</span>
+          </div>
+          <div class="result-stat">
+            <span class="r-label">ACCURACY</span>
+            <span id="result-acc" class="r-val accent-good">96%</span>
+          </div>
+          <div class="result-stat">
+            <span class="r-label">RESEARCH PTS</span>
+            <span id="result-rp" class="r-val accent-gold">+250 RP</span>
+          </div>
+        </div>
+        <p id="result-takeaway" class="result-takeaway"></p>
+        <div id="result-milestone-banner" class="milestone-banner hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-result-sim" class="btn-secondary hidden" type="button">Explore Core Sim</button>
+          <button id="btn-result-next" class="btn-primary" type="button">NEXT CLUSTER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="modal-card glossary-card">
+        <div class="glossary-header">
+          <h3 id="glossary-title" class="wizard-title">K–12 Astronomy Glossary</h3>
+          <button id="btn-glossary-close" class="hud-btn" type="button" aria-label="Close Glossary">✕</button>
+        </div>
+        <p class="glossary-intro">Plain-language definitions for students and parents. Tap any card to learn how real astronomers use it!</p>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Single Vocab Quick Pop-up -->
+    <div id="vocab-popover" class="vocab-popover hidden" role="dialog" aria-label="Vocabulary Definition">
+      <div class="vocab-pop-header">
+        <strong id="vocab-pop-term">Term</strong>
+        <button id="btn-vocab-close" class="vocab-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="vocab-pop-def" class="vocab-pop-def"></p>
+      <p id="vocab-pop-analogy" class="vocab-pop-analogy"></p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
