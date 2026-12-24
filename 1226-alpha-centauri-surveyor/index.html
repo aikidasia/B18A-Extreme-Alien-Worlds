@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Alpha Centauri Surveyor</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b0e1f;
+      --panel-bg: rgba(16, 18, 38, 0.88);
+      --panel-bg-solid: #12152e;
+      --panel-border: rgba(255, 190, 92, 0.36);
+      --gold: #ffca57;
+      --amber: #ff8c38;
+      --crimson: #ff3b5c;
+      --emerald: #44e5a0;
+      --cyan: #5ce1ff;
+      --text-main: #f8f5ef;
+      --text-muted: #c7c1d6;
+      --shadow-glow: 0 8px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(16, 14, 36, 0.25) 0%, rgba(8, 10, 24, 0.78) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(20, 18, 44, 0.82), rgba(12, 12, 28, 0.86));
+      border: 1.5px solid rgba(255, 198, 92, 0.56);
+      border-radius: 18px;
+      padding: 26px 24px 22px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 18px 56px rgba(0, 0, 0, 0.68), 0 0 36px rgba(255, 140, 56, 0.18);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(255, 202, 87, 0.12);
+      border: 1px solid rgba(255, 202, 87, 0.35);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(90deg, #ffe28a 0%, #ff9b42 52%, #ff4d6d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 4px 20px rgba(255, 140, 56, 0.22);
+    }
+
+    .title-subtitle {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    .star-trio-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .star-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .star-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-a { background: #ffd966; box-shadow: 0 0 10px #ffd966; }
+    .dot-b { background: #ff8c38; box-shadow: 0 0 10px #ff8c38; }
+    .dot-p { background: #ff3b5c; box-shadow: 0 0 10px #ff3b5c; }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      color: #160e1f;
+      background: linear-gradient(135deg, #ffe07d 0%, #ff9a3c 100%);
+      padding: 13px 30px;
+      min-height: 46px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(255, 154, 60, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 198, 92, 0.34);
+      padding: 9px 14px;
+      min-height: 42px;
+      border-radius: 10px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 202, 87, 0.16);
+      border-color: var(--gold);
+    }
+    .btn-secondary.active {
+      background: rgba(255, 178, 72, 0.25);
+      border-color: var(--gold);
+      color: #fff3d1;
+    }
+
+    .btn-crimson {
+      appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, #ff4769 0%, #c81d45 100%);
+      border: 1px solid rgba(255, 140, 160, 0.55);
+      padding: 9px 14px;
+      min-height: 44px;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(255, 59, 92, 0.36);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 52px; /* clear top-left host Play menu on phones */
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-glow);
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .hud-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      display: block;
+    }
+
+    .xp-track {
+      width: 96px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--amber), var(--crimson));
+      transition: width 0.3s ease;
+    }
+
+    .mission-banner {
+      background: linear-gradient(90deg, rgba(24, 24, 52, 0.92), rgba(38, 22, 46, 0.9));
+      border: 1px solid rgba(255, 202, 87, 0.45);
+      border-radius: 12px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 420px;
+      box-shadow: var(--shadow-glow);
+    }
+    .mission-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      flex-shrink: 0;
+    }
+    .mission-text {
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+    .mission-text strong { color: var(--gold); }
+
+    .icon-btn {
+      min-width: 42px;
+      min-height: 42px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: var(--shadow-glow);
+    }
+    .icon-btn:hover { border-color: var(--gold); background: rgba(34, 30, 66, 0.92); }
+    .icon-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(255, 186, 72, 0.18); }
+
+    /* Middle area for alerts & glossary popups */
+    #hud-mid {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 0;
+      position: relative;
+    }
+
+    #flare-alert {
+      background: rgba(156, 16, 44, 0.92);
+      border: 1.5px solid #ff6b86;
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 24px rgba(255, 59, 92, 0.55);
+      animation: pulseAlert 0.9s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* Glossary Pop-up Toast Card */
+    #glossary-popup {
+      max-width: 340px;
+      background: linear-gradient(165deg, rgba(22, 24, 54, 0.96), rgba(14, 16, 36, 0.96));
+      border: 1.5px solid rgba(92, 225, 255, 0.55);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), 0 0 22px rgba(92, 225, 255, 0.15);
+      margin-left: auto;
+    }
+    .popup-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .popup-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+    .popup-body {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--text-main);
+      margin: 0 0 8px;
+    }
+    .popup-note {
+      font-size: 12px;
+      line-height: 1.38;
+      color: #b7e8ff;
+      background: rgba(92, 225, 255, 0.1);
+      border-left: 3px solid var(--cyan);
+      padding: 6px 9px;
+      border-radius: 0 6px 6px 0;
+      margin: 0 0 10px;
+    }
+
+    /* Bottom Command Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #command-dock {
+      width: min(520px, 100%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 14px 12px;
+      box-shadow: var(--shadow-glow);
+      backdrop-filter: blur(10px);
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .dock-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dock-tab {
+      appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+    .dock-tab.active {
+      background: linear-gradient(135deg, rgba(255, 202, 87, 0.28), rgba(255, 140, 56, 0.25));
+      border-color: var(--gold);
+      color: #fff6db;
+    }
+
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slider-field {
+      flex: 1;
+      min-width: 140px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .slider-label strong { color: var(--gold); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 22px;
+    }
+
+    .status-chip {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-stable { background: rgba(68, 229, 160, 0.16); border: 1px solid var(--emerald); color: #8dffcc; }
+    .status-warn { background: rgba(255, 202, 87, 0.16); border: 1px solid var(--gold); color: #ffe39a; }
+    .status-danger { background: rgba(255, 59, 92, 0.2); border: 1px solid var(--crimson); color: #ff99ab; }
+
+    .choice-chip {
+      appearance: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+    .choice-chip.active {
+      border-color: var(--gold);
+      background: rgba(255, 196, 84, 0.22);
+      color: #fff4d4;
+    }
+    .choice-chip.locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    /* Compact Interactive Tutorial Wizard Card inside #hud-mid */
+    #tutorial-card {
+      max-width: 360px;
+      background: linear-gradient(165deg, rgba(24, 24, 56, 0.96), rgba(14, 15, 34, 0.96));
+      border: 1.5px solid rgba(255, 202, 87, 0.62);
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 170, 64, 0.16);
+      margin-left: auto;
+    }
+
+    /* Full Modals (Sky View & Glossary) */
+    #skyview-modal, #glossary-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 8, 20, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(620px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #181a3a, #10122a);
+      border: 1.5px solid rgba(255, 198, 92, 0.55);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      color: var(--gold);
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .step-pill {
+      height: 6px;
+      flex: 1;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .step-pill.done { background: var(--emerald); }
+    .step-pill.current { background: var(--gold); }
+
+    .tutorial-body {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .tutorial-tip {
+      background: rgba(255, 202, 87, 0.1);
+      border: 1px solid rgba(255, 202, 87, 0.32);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #ffe8b0;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Sky View Canvas */
+    #skyview-canvas {
+      width: 100%;
+      height: clamp(200px, 38dvh, 320px);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 202, 87, 0.36);
+      display: block;
+      margin-bottom: 12px;
+      background: #080b1c;
+    }
+
+    .sky-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sky-stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .glossary-list {
+      display: grid;
+      gap: 10px;
+    }
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 198, 92, 0.25);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      color: var(--gold);
+    }
+    .glossary-item p {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--text-main);
+    }
+    .glossary-item small {
+      display: block;
+      font-size: 12px;
+      color: #9ce6ff;
+    }
+
+    .mission-card-list {
+      display: grid;
+      gap: 7px;
+      max-height: 155px;
+      overflow-y: auto;
+    }
+    .mission-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+    }
+    .mission-item.done {
+      border-color: rgba(68, 229, 160, 0.45);
+      background: rgba(68, 229, 160, 0.1);
+    }
+
+    @media (max-width: 720px) {
+      #hud-top { padding-left: 48px; }
+      .mission-banner { display: none; }
+      #command-dock { width: 100%; padding: 9px 11px; }
+      .hud-pill { padding: 5px 9px; }
+      .xp-track { width: 64px; }
+      .icon-btn { min-width: 44px; min-height: 44px; font-size: 12px; }
+    }
+
+    @media (max-height: 500px) {
+      #ui-root {
+        padding: 6px 10px;
+      }
+      #hud-mid {
+        padding: 4px 0;
+        align-items: center;
+      }
+      #tutorial-card {
+        max-width: 440px;
+        padding: 8px 12px;
+      }
+      #tutorial-card .tutorial-body {
+        font-size: 12px !important;
+        line-height: 1.3 !important;
+        margin-bottom: 6px !important;
+      }
+      #tutorial-card .tutorial-tip {
+        display: none;
+      }
+      #command-dock {
+        padding: 6px 10px;
+      }
+      .dock-header {
+        margin-bottom: 0;
+      }
+      .icon-btn {
+        min-height: 36px;
+        min-width: 36px;
+        padding: 4px 9px;
+      }
+      .hud-pill {
+        padding: 4px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay (over live animated triple-star orrery) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">K–12 Astronomy Orbital Simulator</div>
+      <h1 class="title-heading">Alpha Centauri Surveyor</h1>
+      <p class="title-subtitle">
+        Chart stable S-type planetary orbits around twin suns Rigil Kentaurus &amp; Toliman,
+        launch relativistic probes across Proxima's flare zone, and witness twin beacons in an alien sky.
+      </p>
+      <div class="star-trio-badges">
+        <span class="star-badge"><span class="star-dot dot-a"></span>Alpha Cen A (G2V)</span>
+        <span class="star-badge"><span class="star-dot dot-b"></span>Alpha Cen B (K1V)</span>
+        <span class="star-badge"><span class="star-dot dot-p"></span>Proxima (M5.5V)</span>
+      </div>
+      <button id="btn-start-game" class="btn-primary" type="button">Launch Reconnaissance</button>
+    </div>
+  </div>
+
+  <!-- Gameplay HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-group interactive">
+        <div class="hud-pill">
+          <div>
+            <span class="hud-label">Mastery Rank</span>
+            <span id="hud-rank" class="hud-value">Cadet · 0 XP</span>
+            <div class="xp-track"><div id="hud-xp-fill" class="xp-fill"></div></div>
+          </div>
+          <div>
+            <span class="hud-label">Binary Clock</span>
+            <span id="hud-year" class="hud-value">Yr 0.0</span>
+          </div>
+        </div>
+
+        <div id="hud-mission-banner" class="mission-banner">
+          <span class="mission-dot"></span>
+          <div id="hud-mission-text" class="mission-text">
+            <strong>Next Goal:</strong> Plot a stable S-type orbit around Alpha Cen A.
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button id="btn-view-toggle" class="icon-btn" type="button" title="Toggle Inner Binary vs Full Triple System">Full System</button>
+        <button id="btn-speed-toggle" class="icon-btn" type="button" title="Simulation Speed">1×</button>
+        <button id="btn-open-glossary" class="icon-btn" type="button" title="Astronomy Glossary">Glossary</button>
+        <button id="btn-open-tutorial" class="icon-btn" type="button" title="Tutorial Guide">Guide</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">Audio</button>
+      </div>
+    </div>
+
+    <!-- Mid Area: Flare Alert & Auto-Glossary Toast -->
+    <div id="hud-mid">
+      <div id="flare-alert" class="interactive hidden">
+        <span>CRIMSON FLARE SHOCKWAVE!</span>
+        <button id="btn-pulse-shield" class="btn-secondary" type="button" style="min-height:36px;padding:4px 10px;">Pulse Shield</button>
+      </div>
+
+      <div id="glossary-popup" class="interactive hidden">
+        <div class="popup-tag">Astronomy Concept Discovered</div>
+        <h3 id="popup-term-title" class="popup-title">Barycenter</h3>
+        <p id="popup-term-body" class="popup-body"></p>
+        <div id="popup-term-note" class="popup-note"></div>
+        <button id="btn-dismiss-popup" class="btn-secondary" type="button" style="width:100%;">Got It!</button>
+      </div>
+
+      <!-- Compact Interactive Tutorial Wizard Card -->
+      <div id="tutorial-card" class="interactive hidden">
+        <div class="modal-header" style="margin-bottom:8px;">
+          <h2 id="tut-title" class="modal-title" style="font-size:16px;">Welcome to Alpha Centauri!</h2>
+          <button id="btn-tut-skip" class="choice-chip" type="button" style="min-height:32px;padding:3px 9px;">Skip</button>
+        </div>
+        <div id="tut-steps" class="step-dots" style="margin-bottom:8px;"></div>
+        <div id="tut-body" class="tutorial-body" style="font-size:13px;line-height:1.4;margin-bottom:8px;"></div>
+        <div id="tut-tip" class="tutorial-tip" style="font-size:12px;padding:7px 9px;margin-bottom:10px;"></div>
+        <div class="modal-footer">
+          <button id="btn-tut-prev" class="btn-secondary" type="button" style="min-height:36px;padding:6px 12px;font-size:13px;">Back</button>
+          <button id="btn-tut-next" class="btn-primary" type="button" style="font-size:13px;padding:7px 14px;min-height:36px;">Next Step</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Command Dock -->
+    <div id="hud-bottom">
+      <div id="command-dock" class="interactive">
+        <div class="dock-header">
+          <div class="dock-tabs">
+            <button id="tab-orbit" class="dock-tab active" type="button">S-Type Orbits</button>
+            <button id="tab-flyby" class="dock-tab" type="button">Probe Flyby</button>
+            <button id="tab-mastery" class="dock-tab" type="button">Missions</button>
+          </div>
+          <button id="btn-toggle-dock" class="choice-chip" type="button" style="min-height:34px;padding:4px 10px;">Hide</button>
+        </div>
+
+        <div id="dock-content">
+          <!-- Tab 1: Plot Orbit -->
+          <div id="panel-orbit">
+            <div class="dock-row">
+              <button id="btn-host-a" class="choice-chip active" type="button">Host: Cen A (Gold)</button>
+              <button id="btn-host-b" class="choice-chip" type="button">Host: Cen B (Orange)</button>
+              <span id="orbit-status-chip" class="status-chip status-stable">Habitable S-Type</span>
+            </div>
+            <div class="dock-row">
+              <button id="btn-planet-terrestrial" class="choice-chip active" type="button">Rocky World</button>
+              <button id="btn-planet-superearth" class="choice-chip locked" type="button">Super-Earth (120 XP)</button>
+              <button id="btn-planet-iceworld" class="choice-chip locked" type="button">Ice World (260 XP)</button>
+            </div>
+            <div class="dock-row">
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Orbit Radius (Semi-Major Axis)</span>
+                  <strong id="val-radius">1.20 AU</strong>
+                </div>
+                <input id="slider-radius" type="range" min="0.40" max="3.80" step="0.05" value="1.20">
+              </div>
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Eccentricity (Ovalness)</span>
+                  <strong id="val-ecc">0.08</strong>
+                </div>
+                <input id="slider-ecc" type="range" min="0.00" max="0.45" step="0.01" value="0.08">
+              </div>
+            </div>
+            <div class="dock-row" style="margin-bottom:0;justify-content:space-between;">
+              <button id="btn-deploy-planet" class="btn-primary" type="button" style="font-size:14px;padding:9px 18px;min-height:42px;">Deploy Planet</button>
+              <button id="btn-open-skyview" class="btn-secondary" type="button">Twin-Beacon Sky View</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Relativistic Flyby -->
+          <div id="panel-flyby" class="hidden">
+            <div class="dock-row">
+              <button id="btn-route-binary" class="choice-chip active" type="button">Binary Hop (A → B)</button>
+              <button id="btn-route-grand" class="choice-chip" type="button">Grand Tour (A → B → Proxima)</button>
+            </div>
+            <div class="dock-row">
+              <button id="btn-tool-standard" class="choice-chip active" type="button">Standard Drive</button>
+              <button id="btn-tool-slingshot" class="choice-chip locked" type="button">Gravity Slingshot (150 XP)</button>
+              <button id="btn-tool-solarsail" class="choice-chip locked" type="button">Solar Sail (300 XP)</button>
+            </div>
+            <div class="dock-row" style="justify-content:space-between;">
+              <span id="flyby-telemetry" class="status-chip status-warn">Speed: 0.12c · Δv: 42 km/s</span>
+              <span id="flare-forecast" class="status-chip status-stable">Proxima Flare: Calm</span>
+            </div>
+            <div class="dock-row" style="margin-bottom:0;justify-content:space-between;">
+              <button id="btn-launch-probe" class="btn-primary" type="button" style="font-size:14px;padding:9px 18px;min-height:42px;">Launch Recon Probe</button>
+              <button id="btn-shield-probe" class="btn-crimson" type="button" style="min-height:42px;">Activate Shield Pulse</button>
+            </div>
+          </div>
+
+          <!-- Tab 3: Missions & Unlocks -->
+          <div id="panel-mastery" class="hidden">
+            <div id="mission-card-list" class="mission-card-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions interactive">
+        <button id="btn-quick-skyview" class="btn-secondary hidden" type="button">Sky View</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Twin-Beacon Sky View Modal -->
+  <div id="skyview-modal" class="hidden">
+    <div class="modal-card" style="width:min(680px, 100%);">
+      <div class="modal-header">
+        <h2 id="sky-modal-title" class="modal-title">Twin-Beacon Sky View</h2>
+        <button id="btn-close-skyview" class="choice-chip" type="button">Close</button>
+      </div>
+      <canvas id="skyview-canvas" width="640" height="300"></canvas>
+      <div class="dock-row">
+        <div class="slider-field">
+          <div class="slider-label">
+            <span>Planetary Local Time (Rotation)</span>
+            <strong id="sky-time-val">10:30 Local</strong>
+          </div>
+          <input id="sky-time-slider" type="range" min="0" max="24" step="0.1" value="10.5">
+        </div>
+        <button id="btn-sky-play" class="btn-secondary active" type="button">Pause Day Cycle</button>
+      </div>
+      <div class="sky-stats-grid">
+        <div class="sky-stat-box">
+          <span class="hud-label">Host Sun</span>
+          <span id="sky-host-stat" class="hud-value">Alpha Cen A · -27.1 mag</span>
+        </div>
+        <div class="sky-stat-box">
+          <span class="hud-label">Companion Beacon</span>
+          <span id="sky-comp-stat" class="hud-value">Alpha Cen B · -19.2 mag</span>
+        </div>
+        <div class="sky-stat-box">
+          <span class="hud-label">Night Brightness</span>
+          <span id="sky-night-stat" class="hud-value">~240× Full Moon</span>
+        </div>
+      </div>
+      <p id="sky-explainer" class="popup-body" style="margin-bottom:0;"></p>
+    </div>
+  </div>
+
+  <!-- Full Glossary Browser Modal -->
+  <div id="glossary-modal" class="hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">K–12 Astronomy Glossary</h2>
+        <button id="btn-close-glossary" class="choice-chip" type="button">Close</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

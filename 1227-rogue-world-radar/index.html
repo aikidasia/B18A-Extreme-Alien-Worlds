@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Rogue World Radar — Orion Nebula Infrared Survey</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #140919;
+      --panel-bg: rgba(24, 11, 31, 0.90);
+      --panel-bg-strong: rgba(20, 9, 27, 0.96);
+      --border-gold: rgba(245, 196, 112, 0.45);
+      --border-rose: rgba(240, 112, 168, 0.50);
+      --gold: #f6c970;
+      --gold-bright: #ffe4a3;
+      --rose: #f274a8;
+      --rose-bright: #ffa8cc;
+      --cyan-ir: #6de8d8;
+      --text-main: #fdf2f6;
+      --text-muted: #d6b6c9;
+      --danger: #ff6b7a;
+      --success: #72e8a8;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(12px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: linear-gradient(135deg, rgba(168, 56, 114, 0.85), rgba(112, 34, 84, 0.92));
+      border: 1.5px solid var(--border-gold);
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 16px rgba(246, 201, 112, 0.35);
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d89236, #b85d48);
+      color: #fff9ee;
+      border-color: var(--gold-bright);
+    }
+
+    .btn-ghost {
+      background: rgba(28, 13, 38, 0.82);
+      border-color: rgba(242, 116, 168, 0.42);
+    }
+
+    .btn-active {
+      background: linear-gradient(135deg, rgba(226, 152, 58, 0.92), rgba(196, 68, 128, 0.92));
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(246, 201, 112, 0.4);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+      min-height: 38px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 10, 34, 0.35) 0%, rgba(14, 6, 20, 0.80) 100%);
+      z-index: 30;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(32, 13, 42, 0.92), rgba(20, 8, 28, 0.95));
+      border: 1.5px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.7), 0 0 36px rgba(242, 116, 168, 0.2);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 6vw, 46px);
+      line-height: 1.05;
+      font-weight: 700;
+      background: linear-gradient(180deg, #fff5dc 0%, #f6c970 55%, #f274a8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(242, 116, 168, 0.35));
+    }
+
+    .title-desc {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(242, 116, 168, 0.14);
+      border: 1px solid rgba(246, 201, 112, 0.32);
+      color: var(--gold-bright);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .title-actions .btn-start {
+      font-size: 17px;
+      padding: 12px 28px;
+      min-height: 50px;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: var(--safe-top) var(--safe-right) 6px var(--safe-left);
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-plate {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-stat-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .hud-stat-value.rose {
+      color: var(--rose-bright);
+    }
+
+    .hud-sector-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: 640px;
+      width: calc(100% - 24px);
+      margin: 4px auto 0;
+      background: linear-gradient(135deg, rgba(44, 17, 56, 0.94), rgba(26, 10, 34, 0.95));
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .tutorial-step-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Bottom Dock: Calibration + Instruments */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 6px var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+
+    #distortion-alert {
+      background: rgba(155, 24, 56, 0.92);
+      border: 1px solid #ff94a8;
+      color: #fff2f4;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 18px rgba(255, 92, 122, 0.45);
+    }
+
+    #calibration-panel {
+      width: min(560px, 100%);
+      background: var(--panel-bg-strong);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cal-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .cal-readout {
+      font-size: 13px;
+      color: var(--cyan-ir);
+      font-weight: 700;
+    }
+
+    .cal-wave-wrap {
+      position: relative;
+      height: 54px;
+      background: rgba(10, 4, 16, 0.85);
+      border: 1px solid rgba(242, 116, 168, 0.35);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    #wave-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cal-slider {
+      flex: 1;
+      accent-color: var(--gold);
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .lock-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lock-bar-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .lock-bar-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .lock-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--rose), var(--gold-bright), var(--cyan-ir));
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    #radar-hint-bar {
+      background: rgba(20, 9, 28, 0.82);
+      border: 1px solid rgba(246, 201, 112, 0.28);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 96%;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 4, 16, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: min(740px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(31, 13, 42, 0.97), rgba(18, 8, 26, 0.98));
+      border: 1.5px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-card.compact {
+      width: min(490px, 100%);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(246, 201, 112, 0.22);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Spectral Breakdown Grid */
+    .spectral-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .spectral-box {
+      background: rgba(14, 6, 21, 0.78);
+      border: 1px solid rgba(242, 116, 168, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .spectral-box h4 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.09);
+      font-size: 14px;
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .metric-val {
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .mass-compare {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 6px;
+    }
+
+    .mass-bar-track {
+      flex: 1;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .mass-bar-a {
+      background: linear-gradient(90deg, #f6c970, #e8844c);
+      height: 100%;
+    }
+
+    .mass-bar-b {
+      background: linear-gradient(90deg, #f274a8, #b25ce8);
+      height: 100%;
+    }
+
+    .gas-row {
+      margin-bottom: 8px;
+    }
+
+    .gas-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .gas-label-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    .gas-track {
+      height: 9px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gas-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .anomaly-badge {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(109, 232, 216, 0.16), rgba(246, 201, 112, 0.16));
+      border: 1px solid var(--cyan-ir);
+      font-size: 13px;
+      color: #d9fff9;
+    }
+
+    .hypothesis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .hyp-btn {
+      text-align: left;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 12px 14px;
+      gap: 4px;
+      background: rgba(34, 15, 46, 0.88);
+      border: 1.5px solid rgba(246, 201, 112, 0.42);
+    }
+
+    .hyp-btn-title {
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .hyp-btn-hint {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .feedback-box.success {
+      background: rgba(30, 92, 66, 0.45);
+      border: 1px solid var(--success);
+      color: #e4fff0;
+    }
+
+    .feedback-box.retry {
+      background: rgba(128, 36, 56, 0.42);
+      border: 1px solid #ff94a8;
+      color: #ffe8ed;
+    }
+
+    /* Lab / Publish Modal Cards */
+    .lab-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--rose-bright);
+      margin: 14px 0 8px;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .lab-card {
+      background: rgba(14, 6, 21, 0.8);
+      border: 1px solid rgba(246, 201, 112, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lab-card.unlocked {
+      border-color: var(--success);
+    }
+
+    .lab-card h5 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .lab-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Accessible Vocabulary Tooltips */
+    .vocab-term {
+      color: var(--cyan-ir);
+      border-bottom: 1.5px dotted var(--cyan-ir);
+      cursor: help;
+      font-weight: 700;
+    }
+
+    #vocab-tooltip {
+      position: fixed;
+      z-index: 80;
+      max-width: 300px;
+      background: rgba(16, 7, 24, 0.98);
+      border: 1.5px solid var(--cyan-ir);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
+      pointer-events: auto;
+    }
+
+    .vocab-tip-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan-ir);
+      margin-bottom: 4px;
+    }
+
+    .vocab-tip-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    /* Glossary List */
+    .glossary-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(14, 6, 21, 0.75);
+      border: 1px solid rgba(109, 232, 216, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item strong {
+      display: block;
+      color: var(--cyan-ir);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .glossary-item span {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Toast */
+    #toast-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: linear-gradient(135deg, rgba(46, 20, 62, 0.96), rgba(24, 10, 34, 0.96));
+      border: 1.5px solid var(--gold-bright);
+      color: var(--gold-bright);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 720px) {
+      .spectral-grid,
+      .hypothesis-grid {
+        grid-template-columns: 1fr;
+      }
+      .hud-plate {
+        padding: 5px 9px;
+        gap: 8px;
+      }
+      .hud-stat-value {
+        font-size: 14px;
+      }
+      .btn {
+        font-size: 13px;
+        padding: 8px 11px;
+      }
+      .modal-card {
+        padding: 14px;
+      }
+      .modal-title {
+        font-size: 19px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-desc {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-pills {
+        margin-bottom: 12px;
+      }
+      #tutorial-banner {
+        padding: 6px 10px;
+      }
+      .cal-wave-wrap {
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Stack: HUD + Tutorial Banner -->
+    <div style="display: flex; flex-direction: column; width: 100%;">
+      <div id="hud-top" class="hidden">
+        <div class="hud-group">
+          <div class="hud-plate interactive">
+            <div class="hud-stat">
+              <span class="hud-stat-label">Orion Sector</span>
+              <span id="hud-sector" class="hud-sector-name">Trapezium Core</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-label">Surveyed</span>
+              <span id="hud-progress" class="hud-stat-value rose">0 / 4</span>
+            </div>
+          </div>
+          <div class="hud-plate interactive">
+            <div class="hud-stat">
+              <span class="hud-stat-label">Research Data</span>
+              <span id="hud-data" class="hud-stat-value">0</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-label">Papers</span>
+              <span id="hud-papers" class="hud-stat-value">0 / 2</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group interactive">
+          <button id="btn-inst-filter" class="btn btn-ghost btn-sm hidden" title="Toggle Spectroscopic Filters">Filter: ON</button>
+          <button id="btn-inst-heatmap" class="btn btn-ghost btn-sm hidden" title="Toggle Stellar Nursery Heat Map">Heat Map</button>
+          <button id="btn-inst-tracer" class="btn btn-ghost btn-sm hidden" title="Toggle Orbital Trajectory Tracers">Trajectories</button>
+          <button id="btn-lab" class="btn btn-gold btn-sm">Lab &amp; Sectors</button>
+          <button id="btn-glossary" class="btn btn-ghost btn-sm">Glossary</button>
+          <button id="btn-mute" class="btn btn-ghost btn-sm" aria-label="Toggle Audio">Sound: ON</button>
+        </div>
+      </div>
+
+      <!-- Interactive Onboarding Tutorial Banner -->
+      <div id="tutorial-banner" class="interactive hidden">
+        <div>
+          <div id="tutorial-step-label" class="tutorial-step-badge">Tutorial Step 1 of 4</div>
+          <div id="tutorial-text" class="tutorial-text"></div>
+        </div>
+        <button id="btn-skip-tutorial" class="btn btn-ghost btn-sm">Skip</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD: Dust Alert + Sensor Calibration Tuner + Hint -->
+    <div id="hud-bottom" class="hidden">
+      <div id="distortion-alert" class="hidden">DATA DISTORTION: Cosmic Dust Interfering!</div>
+
+      <div id="calibration-panel" class="interactive hidden">
+        <div class="cal-header">
+          <span id="cal-pair-name" class="cal-title">Signal Detected: ORION-JMB-01</span>
+          <span id="cal-wavelength" class="cal-readout">Receiver: 2.50 µm | Target: 3.20 µm</span>
+        </div>
+        <div class="cal-wave-wrap">
+          <canvas id="wave-canvas" width="520" height="54"></canvas>
+        </div>
+        <div class="cal-controls">
+          <button id="btn-freq-down" class="btn btn-ghost btn-sm" aria-label="Lower Wavelength">− Q</button>
+          <input id="freq-slider" class="cal-slider" type="range" min="1.0" max="5.0" step="0.05" value="2.5" aria-label="Infrared Wavelength Tuner">
+          <button id="btn-freq-up" class="btn btn-ghost btn-sm" aria-label="Raise Wavelength">+ E</button>
+        </div>
+        <div class="lock-bar-wrap">
+          <span class="lock-bar-label">SIGNAL LOCK</span>
+          <div class="lock-bar-track">
+            <div id="lock-bar-fill" class="lock-bar-fill"></div>
+          </div>
+          <span id="lock-bar-pct" class="lock-bar-label">0%</span>
+        </div>
+      </div>
+
+      <div id="radar-hint-bar"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-eyebrow">Orion Nebula Infrared Observatory</div>
+      <h1 class="title-heading">ROGUE WORLD RADAR</h1>
+      <p class="title-desc">
+        Pilot an infrared survey probe through the glowing rose-and-gold clouds of the Orion Nebula.
+        Calibrate wavelength receivers, dodge cosmic dust, and analyze mysterious pairs of
+        free-floating Jupiter-mass worlds to uncover how they formed!
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Infrared Calibration</span>
+        <span class="title-pill">Spectral Chemistry</span>
+        <span class="title-pill">Origin Classification</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-gold btn-start">Start Infrared Survey</button>
+        <button id="btn-new-survey" class="btn btn-ghost hidden">New Survey</button>
+        <button id="btn-title-mute" class="btn btn-ghost">Sound: ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spectral Breakdown Modal -->
+  <div id="spectral-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="spec-title" class="modal-title">Spectral Breakdown: ORION-JMB-01</h2>
+          <div id="spec-subtitle" class="modal-subtitle">Compare mass ratio, binary separation, and atmospheric chemistry.</div>
+        </div>
+        <button id="btn-close-spectral" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+
+      <div class="spectral-grid">
+        <div class="spectral-box">
+          <h4>Binary Orbital &amp; Mass Metrics</h4>
+          <div class="metric-row">
+            <span>Primary World Mass (<span class="vocab-term" data-term="jupiter_mass">M_J</span>)</span>
+            <span id="spec-mass-a" class="metric-val">4.2 M_J</span>
+          </div>
+          <div class="metric-row">
+            <span>Secondary World Mass (<span class="vocab-term" data-term="jupiter_mass">M_J</span>)</span>
+            <span id="spec-mass-b" class="metric-val">3.6 M_J</span>
+          </div>
+          <div class="mass-compare">
+            <div class="mass-bar-track">
+              <div id="spec-mass-bar-a" class="mass-bar-a" style="width: 54%"></div>
+              <div id="spec-mass-bar-b" class="mass-bar-b" style="width: 46%"></div>
+            </div>
+          </div>
+          <div class="metric-row">
+            <span><span class="vocab-term" data-term="mass_ratio">Mass Ratio</span> (M₂ / M₁)</span>
+            <span id="spec-mass-ratio" class="metric-val">0.86</span>
+          </div>
+          <div class="metric-row">
+            <span><span class="vocab-term" data-term="binary_separation">Binary Separation</span></span>
+            <span id="spec-separation" class="metric-val">195 AU</span>
+          </div>
+          <div class="metric-row">
+            <span><span class="vocab-term" data-term="eccentricity">Orbital Eccentricity</span></span>
+            <span id="spec-eccentricity" class="metric-val">0.18 (Gentle)</span>
+          </div>
+        </div>
+
+        <div class="spectral-box">
+          <h4><span class="vocab-term" data-term="spectroscopy">Spectroscopy</span> — Atmospheric Gases</h4>
+          <div id="spec-gas-chart"></div>
+          <div id="spec-anomaly-box" class="anomaly-badge hidden"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size: 14px; font-weight: 700; color: var(--gold); margin-bottom: 6px;">
+          Classify This Binary Pair's Origin:
+        </div>
+        <div class="hypothesis-grid">
+          <button id="btn-hyp-frag" class="btn hyp-btn">
+            <span class="hyp-btn-title">Star-Like Cloud Fragmentation</span>
+            <span class="hyp-btn-hint">Formed together directly from collapsing nebula gas: wider separation (&gt;100 AU), similar masses (ratio ≥ 0.65), primordial gases.</span>
+          </button>
+          <button id="btn-hyp-scat" class="btn hyp-btn">
+            <span class="hyp-btn-title">Planetary-System Scattering</span>
+            <span class="hyp-btn-hint">Formed around a star then ejected together: tighter or eccentric separation (&lt;100 AU), unequal masses (ratio &lt; 0.65), heavy-element enrichment.</span>
+          </button>
+        </div>
+        <div id="spec-feedback" class="feedback-box hidden"></div>
+        <div id="spec-continue-row" class="hidden" style="margin-top: 12px; text-align: right;">
+          <button id="btn-spec-continue" class="btn btn-gold">Continue Survey</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Research Lab & Publications Modal -->
+  <div id="lab-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Observatory Lab &amp; Publications</h2>
+          <div id="lab-data-summary" class="modal-subtitle">Research Data Available: 0</div>
+        </div>
+        <button id="btn-close-lab" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+
+      <div class="lab-section-title">Orion Nebula Survey Sectors &amp; Research Papers</div>
+      <div id="lab-sectors-grid" class="lab-grid"></div>
+
+      <div class="lab-section-title">Advanced Astronomical Instruments</div>
+      <div id="lab-instruments-grid" class="lab-grid"></div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Astronomer's Plain-Language Glossary</h2>
+          <div class="modal-subtitle">Friendly definitions for K–12 explorers and parents.</div>
+        </div>
+        <button id="btn-close-glossary" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Automatic Concept Pop-Up Explanation Modal -->
+  <div id="popup-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <div>
+          <div class="title-eyebrow" style="margin-bottom: 4px;">New Discovery Concept</div>
+          <h2 id="popup-title" class="modal-title">Concept</h2>
+        </div>
+      </div>
+      <div id="popup-body" style="font-size: 15px; line-height: 1.55; color: var(--text-main); margin-bottom: 18px;"></div>
+      <div style="text-align: right;">
+        <button id="btn-close-popup" class="btn btn-gold">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Accessible Vocabulary Tooltip -->
+  <div id="vocab-tooltip" class="hidden">
+    <div id="vocab-tip-title" class="vocab-tip-title"></div>
+    <div id="vocab-tip-body" class="vocab-tip-body"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="hidden"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

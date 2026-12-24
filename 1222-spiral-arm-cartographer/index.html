@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Spiral Arm Cartographer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (sits over the live animated Milky Way) -->
+  <div id="title-overlay" class="overlay-screen" role="dialog" aria-label="Spiral Arm Cartographer Title">
+    <div class="title-card">
+      <div class="title-eyebrow">ASTROBIOLOGY COORDINATE PLOTTER</div>
+      <h1 class="title-heading">Spiral Arm<br>Cartographer</h1>
+      <p class="title-subtitle">
+        Map the Milky Way's <strong>Galactic Habitable Zone</strong> — balance heavy metals and supernova radiation to find worlds where life can thrive.
+      </p>
+      <div class="title-legend">
+        <span class="legend-chip chip-core">Core: High Radiation</span>
+        <span class="legend-chip chip-ghz">Mid-Disk: Habitable Ring</span>
+        <span class="legend-chip chip-rim">Rim: Low Metals</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" type="button">Start Mission</button>
+        <button id="btn-continue" class="btn-secondary hidden" type="button">Resume Survey</button>
+      </div>
+      <div id="title-controls-hint" class="title-hint">Click or tap any sector to scan • Drag to preview telemetry</div>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD Layer -->
+  <div id="hud-root" class="hud-root hidden">
+    <!-- Top HUD Bar -->
+    <header class="hud-top">
+      <div class="hud-stats">
+        <div class="stat-pill" title="Research Points">
+          <span class="stat-label">RP</span>
+          <span id="hud-rp" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill stat-emerald" title="Habitable Worlds Charted">
+          <span class="stat-label">HABITABLE</span>
+          <span id="hud-habitable" class="stat-value">0</span>
+        </div>
+        <button id="btn-bounty-chip" class="bounty-chip" type="button" title="View Active Bounty &amp; Badges">
+          <span class="bounty-tag">BOUNTY</span>
+          <span id="hud-bounty-text" class="bounty-text">Chart 3 Habitable Worlds</span>
+          <span id="hud-bounty-progress" class="bounty-progress">0/3</span>
+        </button>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-upgrades" class="hud-btn" type="button" title="Telescope Upgrades">
+          <span>Lenses</span>
+          <span id="upgrade-dot" class="notify-dot hidden"></span>
+        </button>
+        <button id="btn-badges" class="hud-btn" type="button" title="Research Badges &amp; Bounties">
+          <span>Badges</span>
+        </button>
+        <button id="btn-guide" class="hud-btn" type="button" title="Astronomy Field Guide">
+          <span>Guide</span>
+        </button>
+        <button id="btn-mute" class="hud-btn hud-btn-icon" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="mute-label">SFX ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Onboarding Tutorial Banner -->
+    <div id="tutorial-banner" class="tutorial-banner hidden" role="region" aria-live="polite">
+      <div class="tutorial-top-row">
+        <span id="tutorial-step-badge" class="tutorial-step-badge">STEP 1 / 4</span>
+        <button id="btn-skip-tutorial" class="tutorial-skip-btn" type="button">Skip Guide</button>
+      </div>
+      <div id="tutorial-title" class="tutorial-title">Probe the Galactic Core</div>
+      <div id="tutorial-body" class="tutorial-body">Click or tap near the bright golden center to measure its metals and radiation.</div>
+    </div>
+
+    <!-- Cosmic Ray Burst Warning Banner -->
+    <div id="burst-banner" class="burst-banner hidden" role="alert">
+      <div class="burst-info">
+        <span class="burst-icon">!</span>
+        <div>
+          <div class="burst-title">Cosmic Ray Burst Detected!</div>
+          <div id="burst-sub" class="burst-sub">Sector readings scrambled. Recalibrate telescope shield!</div>
+        </div>
+      </div>
+      <button id="btn-recalibrate" class="btn-alert" type="button">Recalibrate Shield</button>
+    </div>
+
+    <!-- Floating Discovery Toast -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Live Coordinate Radar Plotter Panel -->
+    <aside id="radar-panel" class="radar-panel">
+      <div class="radar-header">
+        <div class="radar-title-group">
+          <span class="radar-title">COORDINATE PLOTTER</span>
+          <span id="radar-zone-badge" class="zone-badge zone-neutral">READY</span>
+        </div>
+        <button id="btn-radar-toggle" class="radar-toggle-btn" type="button" aria-label="Toggle Plotter Size">Hide</button>
+      </div>
+      <div id="radar-body" class="radar-body">
+        <div class="radar-canvas-wrap">
+          <canvas id="radar-canvas" width="280" height="118"></canvas>
+        </div>
+        <div class="telemetry-grid">
+          <div class="telemetry-cell">
+            <span class="tel-label">RADIUS</span>
+            <span id="tel-radius" class="tel-val">26.0 kly</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="tel-label">METALS [Fe/H]</span>
+            <span id="tel-metal" class="tel-val tel-gold">+0.00</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="tel-label">RADIATION</span>
+            <span id="tel-rad" class="tel-val tel-coral">22%</span>
+          </div>
+        </div>
+        <div id="radar-caption" class="radar-caption">Move scanner over the galaxy to compare metallicity &amp; radiation.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Automatic Concept Explanation Pop-up -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="modal-card concept-card">
+      <div class="modal-eyebrow" id="concept-eyebrow">ASTROBIOLOGY CONCEPT</div>
+      <h2 class="modal-title" id="concept-title">Metallicity [Fe/H]</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="real-world-box">
+        <div class="real-world-label">REAL-WORLD ASTRONOMY</div>
+        <p id="concept-realworld" class="real-world-text"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrades / Badges / Field Guide Drawer Modal -->
+  <div id="drawer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="modal-card drawer-card">
+      <div class="drawer-header">
+        <h2 class="modal-title" id="drawer-title">Telescope Observatory</h2>
+        <button id="btn-drawer-close" class="btn-close" type="button" aria-label="Close">Close</button>
+      </div>
+      <div class="drawer-tabs" role="tablist">
+        <button class="drawer-tab active" data-tab="upgrades" type="button" role="tab">Telescope Lenses</button>
+        <button class="drawer-tab" data-tab="badges" type="button" role="tab">Bounties &amp; Badges</button>
+        <button class="drawer-tab" data-tab="guide" type="button" role="tab">Field Guide</button>
+      </div>
+      <div id="drawer-content" class="drawer-content"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
