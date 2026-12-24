@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>WASP-76b: Iron Rain</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --amber: #ffb347;
+      --amber-bright: #ffe08a;
+      --crimson: #c9334b;
+      --crimson-deep: #240914;
+      --cyan: #5ce8ff;
+      --panel-bg: rgba(14, 10, 18, 0.86);
+      --panel-border: rgba(255, 179, 71, 0.36);
+      --text-main: #f8f2e8;
+      --text-muted: #c8b8a8;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(14px, env(safe-area-inset-left));
+      --safe-right: max(14px, env(safe-area-inset-right));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #14070d;
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 30% 45%, rgba(255, 150, 40, 0.16), rgba(14, 6, 12, 0.68) 72%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 600px;
+      width: 100%;
+      background: rgba(16, 10, 18, 0.84);
+      border: 1.5px solid rgba(255, 179, 71, 0.5);
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 0 32px rgba(255, 150, 50, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(92, 232, 255, 0.12);
+      border: 1px solid rgba(92, 232, 255, 0.35);
+    }
+
+    .title-main {
+      margin: 0 0 8px;
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #ffe299 0%, #ff9d3b 50%, #ff4e6a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-main);
+      max-width: 500px;
+    }
+
+    .title-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .badge-chip {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--amber-bright);
+    }
+
+    .badge-chip.night {
+      color: #ff8aa0;
+      border-color: rgba(255, 90, 120, 0.35);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      color: #16090c;
+      background: linear-gradient(135deg, #ffd97d 0%, #ff9b3d 55%, #ff6347 100%);
+      padding: 13px 30px;
+      min-height: 48px;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(255, 130, 50, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(24, 18, 30, 0.88);
+      border: 1px solid rgba(255, 179, 71, 0.4);
+      padding: 9px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      background: rgba(50, 32, 46, 0.94);
+      border-color: var(--amber);
+      outline: none;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* ---------- TOP HUD BAR ---------- */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 84px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .hud-value.amber { color: var(--amber-bright); }
+    .hud-value.cyan { color: var(--cyan); }
+    .hud-value.danger { color: #ff5b74; }
+
+    .signal-bar-track {
+      width: 84px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .signal-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff5b74, #ffb347, #5ce8ff);
+      transition: width 0.2s ease;
+    }
+
+    #status-toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 62px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      background: rgba(16, 12, 22, 0.92);
+      border: 1.5px solid var(--cyan);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      max-width: min(92vw, 560px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #status-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #status-toast.warn {
+      border-color: #ff6b4a;
+      color: #ffd7b8;
+    }
+
+    #status-toast.success {
+      border-color: #7bffb2;
+      color: #d6ffea;
+    }
+
+    /* ---------- ZONE LABELS IN SKY ---------- */
+    #top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #zone-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .zone-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(14, 8, 14, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .zone-tag.day { color: #ffe08a; border-color: rgba(255, 185, 70, 0.45); }
+    .zone-tag.term { color: #ffab6b; border-color: rgba(255, 130, 60, 0.55); }
+    .zone-tag.night { color: #ff8aa4; border-color: rgba(220, 60, 95, 0.5); }
+
+    /* ---------- BOTTOM SPECTROGRAPH CONSOLE ---------- */
+    #bottom-console {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      background: rgba(12, 8, 16, 0.88);
+      border: 1.5px solid rgba(255, 179, 71, 0.42);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .console-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .console-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .console-hint {
+      font-size: 13px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .console-body {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Spectrum rows */
+    .spectra-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .spectrum-row {
+      display: grid;
+      grid-template-columns: 106px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spectrum-label {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .spectrum-label small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .spectrum-bar {
+      position: relative;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(90deg,
+        #3a38c9 0%,
+        #1e8be5 18%,
+        #1ec7a5 36%,
+        #89d93a 52%,
+        #f2c52c 66%,
+        #f57822 82%,
+        #c82339 100%
+      );
+      overflow: hidden;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.45);
+      transition: filter 0.15s ease;
+    }
+
+    .spectrum-bar.drifted {
+      filter: blur(1.4px) saturate(1.35) contrast(1.1);
+    }
+
+    .spectrum-band-layer {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.08s linear;
+    }
+
+    .spec-line-btn {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      margin-left: -22px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .spec-line-bar {
+      width: 5px;
+      height: 100%;
+      background: rgba(8, 5, 10, 0.92);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+      transition: opacity 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .spec-line-tag {
+      position: absolute;
+      bottom: 2px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(10, 6, 14, 0.88);
+      color: #fff6e6;
+      pointer-events: none;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .spec-line-btn.disappearing .spec-line-bar {
+      background: rgba(92, 232, 255, 0.22);
+      border-left: 2px dashed #5ce8ff;
+      border-right: 2px dashed #ffe08a;
+      width: 10px;
+      box-shadow: 0 0 14px #5ce8ff, 0 0 22px #ffb347;
+      animation: pulseLine 0.7s ease-in-out infinite alternate;
+    }
+
+    .spec-line-btn.disappearing .spec-line-tag {
+      background: #0d2c36;
+      color: #7bf2ff;
+      border: 1px solid #5ce8ff;
+    }
+
+    .spec-line-btn.caught .spec-line-bar {
+      background: rgba(120, 255, 180, 0.35);
+      width: 7px;
+      box-shadow: 0 0 12px #7bffb2;
+    }
+
+    @keyframes pulseLine {
+      from { transform: scaleX(0.85); opacity: 0.65; }
+      to { transform: scaleX(1.35); opacity: 1; }
+    }
+
+    /* Tool deck on right side of console */
+    .tool-deck {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .tool-card {
+      background: rgba(24, 16, 30, 0.9);
+      border: 1px solid rgba(255, 179, 71, 0.32);
+      border-radius: 12px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      min-width: 126px;
+    }
+
+    .tool-card.alert {
+      border-color: #ff6b4a;
+      background: rgba(58, 18, 24, 0.94);
+      box-shadow: 0 0 16px rgba(255, 95, 65, 0.38);
+      animation: alertPulse 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes alertPulse {
+      from { border-color: #ff6b4a; }
+      to { border-color: #ffe08a; }
+    }
+
+    .tool-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--amber-bright);
+    }
+
+    .tool-card-head img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+
+    .prism-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #prism-slider {
+      width: 96px;
+      accent-color: #5ce8ff;
+      cursor: pointer;
+      height: 28px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 10px;
+      min-height: 44px;
+      border-radius: 9px;
+      border: 1px solid rgba(92, 232, 255, 0.45);
+      background: rgba(18, 42, 56, 0.9);
+      color: #d6fbff;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .tool-btn:hover { background: rgba(28, 66, 86, 0.95); }
+    .tool-btn:active { transform: scale(0.97); }
+    .tool-btn.cool-btn {
+      border-color: rgba(255, 160, 80, 0.55);
+      background: rgba(54, 24, 18, 0.9);
+      color: #ffe4c4;
+    }
+    .tool-btn.cool-btn.urgent {
+      background: linear-gradient(135deg, #38b6ff, #1b6ca8);
+      color: #ffffff;
+      border-color: #9bf0ff;
+    }
+
+    /* ---------- EDUCATIONAL MODAL / TUTORIAL / GLOSSARY ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 4, 12, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(18, 12, 24, 0.96);
+      border: 1.5px solid rgba(255, 179, 71, 0.55);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--amber-bright);
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+    }
+
+    .vocab-callout {
+      background: rgba(92, 232, 255, 0.09);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #dff8ff;
+    }
+
+    .vocab-callout strong {
+      color: var(--amber-bright);
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 179, 71, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--amber-bright);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--text-main);
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .report-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 179, 71, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .report-stat .hud-label { font-size: 11px; }
+    .report-stat .hud-value { font-size: 20px; margin-top: 2px; }
+
+    /* ---------- RESPONSIVE MOBILE & COMPACT VIEWPORTS ---------- */
+    @media (max-width: 860px) {
+      .console-body {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .tool-deck {
+        justify-content: space-between;
+      }
+      .tool-card {
+        flex: 1;
+        min-width: 0;
+      }
+      #prism-slider {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #ui-layer {
+        padding: var(--safe-top) 8px var(--safe-bottom) 8px;
+      }
+      #top-hud {
+        padding-left: 44px; /* clear host Play menu on phones */
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        min-width: 64px;
+      }
+      .hud-label { font-size: 10px; }
+      .hud-value { font-size: 14px; }
+      .spectrum-row {
+        grid-template-columns: 76px 1fr;
+        gap: 6px;
+      }
+      .spectrum-label { font-size: 11px; }
+      .spectrum-label small { display: none; }
+      .spectrum-bar { height: 34px; }
+      #bottom-console { padding: 8px 9px; }
+      .console-hint { font-size: 12px; }
+      .zone-tag { font-size: 10px; padding: 2px 6px; }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact phone landscape */
+      #zone-strip { display: none; }
+      #bottom-console { padding: 6px 10px; gap: 4px; }
+      .spectrum-bar { height: 28px; }
+      .console-header { gap: 4px; }
+      .tool-btn { min-height: 38px; padding: 5px 8px; }
+      .modal-backdrop { padding: 8px; }
+      .modal-card { padding: 12px 16px; max-height: 94dvh; max-width: 640px; }
+      .modal-title { font-size: 18px; margin-bottom: 6px; }
+      .modal-body { font-size: 13px; line-height: 1.38; margin-bottom: 8px; }
+      .vocab-callout { padding: 7px 10px; margin-bottom: 10px; font-size: 12px; line-height: 1.35; }
+      .btn-primary { padding: 9px 18px; min-height: 40px; font-size: 15px; }
+      .btn-secondary { padding: 7px 12px; min-height: 40px; font-size: 13px; }
+      .title-card { padding: 14px 18px; }
+      .title-sub { margin-bottom: 10px; font-size: 13px; }
+      .title-badges { margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <div id="top-stack">
+      <!-- TOP HUD -->
+      <div id="top-hud" class="hidden">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <span class="hud-label">Phase</span>
+            <span id="hud-phase" class="hud-value amber">1/3</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Fe Detections</span>
+            <span id="hud-detections" class="hud-value cyan">0 / 10</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Terminator</span>
+            <span id="hud-temp" class="hud-value amber">1,750°C</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Signal</span>
+            <span id="hud-signal-text" class="hud-value">100%</span>
+            <div class="signal-bar-track"><div id="hud-signal-bar" class="signal-bar-fill"></div></div>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Score</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group interactive">
+          <button id="btn-glossary" class="btn-secondary" type="button" aria-label="Open Glossary">Glossary</button>
+          <button id="btn-mute" class="btn-secondary" type="button" aria-label="Toggle Sound">Sound: On</button>
+        </div>
+      </div>
+
+      <!-- ATMOSPHERE ZONE LABELS -->
+      <div id="zone-strip" class="hidden">
+        <span class="zone-tag day">Dayside · 2,400°C · Iron Vapor</span>
+        <span id="zone-term-tag" class="zone-tag term">Evening Terminator · 1,750°C</span>
+        <span class="zone-tag night">Nightside · 1,500°C · Molten Iron Rain</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM SPECTROGRAPH & TOOLS CONSOLE -->
+    <div id="bottom-console" class="interactive hidden">
+      <div class="console-header">
+        <div class="console-title">
+          <span>High-Resolution Absorption Spectra</span>
+        </div>
+        <div id="console-hint" class="console-hint">Guide iron vapor clouds across the terminator, then click disappearing Fe lines!</div>
+      </div>
+
+      <div class="console-body">
+        <div class="spectra-stack">
+          <div class="spectrum-row">
+            <div class="spectrum-label">EVENING<small>Dayside → Night</small></div>
+            <div id="spectrum-evening" class="spectrum-bar">
+              <div id="evening-bands" class="spectrum-band-layer"></div>
+            </div>
+          </div>
+          <div class="spectrum-row">
+            <div class="spectrum-label">MORNING<small>Night → Dayside</small></div>
+            <div id="spectrum-morning" class="spectrum-bar">
+              <div id="morning-bands" class="spectrum-band-layer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-deck">
+          <div id="prism-card" class="tool-card">
+            <div class="tool-card-head">
+              <img src="assets/sprites/prism_crystal.png" alt="Prism">
+              <span id="prism-status">Prism: Locked</span>
+            </div>
+            <div class="prism-controls">
+              <input id="prism-slider" type="range" min="-100" max="100" value="0" aria-label="Recalibrate light prism">
+            </div>
+          </div>
+
+          <div id="vent-card" class="tool-card">
+            <div class="tool-card-head">
+              <span id="vent-status">Thermal: Optimal</span>
+            </div>
+            <button id="btn-cool-vent" class="tool-btn cool-btn" type="button">Cool Terminator</button>
+          </div>
+
+          <div id="pulse-card" class="tool-card">
+            <div class="tool-card-head">
+              <span>Jet-Stream</span>
+            </div>
+            <button id="btn-wind-pulse" class="tool-btn" type="button">Wind Pulse</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST -->
+  <div id="status-toast" role="status" aria-live="polite"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Exoplanet Spectroscopy Simulation</div>
+      <h1 class="title-main">WASP-76b: Iron Rain</h1>
+      <p class="title-sub">
+        Scorched at 2,400°C on its eternal dayside, WASP-76b vaporizes solid iron into glowing metal gas.
+        Guide vapor clouds across the twilight terminator and catch disappearing iron lines in the absorption spectrum as molten iron rains from the night sky!
+      </p>
+      <div class="title-badges">
+        <span class="badge-chip">Dayside: 2,400°C (Iron Vapor)</span>
+        <span class="badge-chip night">Nightside: 1,500°C (Molten Iron Rain)</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" type="button">Start Observation</button>
+        <button id="btn-title-glossary" class="btn-secondary" type="button">Science Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL / EDUCATIONAL EXPLANATION MODAL -->
+  <div id="edu-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="edu-tag" class="modal-tag">Tutorial · Step 1 of 4</span>
+      <h2 id="edu-title" class="modal-title">Welcome, Exoplanet Spectroscopist!</h2>
+      <p id="edu-body" class="modal-body"></p>
+      <div id="edu-vocab" class="vocab-callout"></div>
+      <div class="modal-footer">
+        <button id="btn-edu-skip" class="btn-secondary hidden" type="button">Skip Tutorial</button>
+        <button id="btn-edu-next" class="btn-primary" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span class="modal-tag">K-12 Science Reference</span>
+      <h2 class="modal-title">WASP-76b Spectroscopy Glossary</h2>
+      <p class="modal-body">Plain-language definitions for students and parents exploring ultra-hot Jupiter atmospheres.</p>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="btn-primary" type="button">Back to Observatory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="end-tag" class="modal-tag">Observation Complete</span>
+      <h2 id="end-title" class="modal-title">WASP-76b Iron-Rain Discovery Report</h2>
+      <p id="end-body" class="modal-body"></p>
+      <div class="report-grid">
+        <div class="report-stat">
+          <span class="hud-label">Fe Lines Caught</span>
+          <span id="end-detections" class="hud-value cyan">10</span>
+        </div>
+        <div class="report-stat">
+          <span class="hud-label">Iron Clouds Condensed</span>
+          <span id="end-clouds" class="hud-value amber">12</span>
+        </div>
+        <div class="report-stat">
+          <span class="hud-label">Flares Calibrated</span>
+          <span id="end-flares" class="hud-value">3</span>
+        </div>
+        <div class="report-stat">
+          <span class="hud-label">Final Score</span>
+          <span id="end-score" class="hud-value amber">2,450</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-sandbox" class="btn-secondary hidden" type="button">Continue Observing</button>
+        <button id="btn-restart" class="btn-primary" type="button">Run New Observation</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

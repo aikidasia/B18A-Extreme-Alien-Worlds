@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Double-Sunset Architect — Twin-Star Orbital Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-navy: #070d1f;
+      --panel-bg: rgba(10, 18, 40, 0.84);
+      --panel-border: rgba(110, 210, 255, 0.28);
+      --amber: #ffb347;
+      --amber-glow: #ff7b29;
+      --cyan: #47e5ff;
+      --emerald: #4cf0b2;
+      --danger: #ff5449;
+      --text-main: #eef8ff;
+      --text-dim: #9ab5d4;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-navy);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+      background: radial-gradient(circle at 50% 45%, rgba(8, 14, 34, 0.32), rgba(5, 8, 20, 0.78));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      background: rgba(9, 16, 38, 0.84);
+      border: 1px solid rgba(255, 179, 71, 0.36);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 36px rgba(71, 229, 255, 0.14);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      backdrop-filter: blur(8px);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.08;
+      font-weight: 700;
+      background: linear-gradient(90deg, #ffd17a 0%, #ffb347 45%, #66eaff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 22px rgba(255, 145, 56, 0.22);
+    }
+
+    .title-sub {
+      margin: 0 auto 20px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d0e4fa;
+      max-width: 440px;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 210, 255, 0.3);
+      background: rgba(18, 30, 62, 0.72);
+      color: #d8f4ff;
+    }
+    .title-pill.amber { border-color: rgba(255, 179, 71, 0.45); color: #ffd996; }
+    .title-pill.red { border-color: rgba(255, 84, 73, 0.45); color: #ffa69e; }
+
+    #btn-start-mission {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 14px 36px;
+      min-height: 50px;
+      border-radius: 12px;
+      color: #081124;
+      background: linear-gradient(135deg, #ffc464 0%, #ff9338 52%, #5ce6ff 100%);
+      box-shadow: 0 6px 24px rgba(255, 147, 56, 0.42);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    #btn-start-mission:hover, #btn-start-mission:focus-visible {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 30px rgba(71, 229, 255, 0.42);
+      outline: none;
+    }
+    #btn-start-mission:active {
+      transform: scale(0.98);
+    }
+
+    /* ================= HUD ROOT ================= */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* TOP BAR */
+    #top-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 5px 8px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-chip {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+    .stat-val.amber { color: var(--amber); }
+
+    .hud-btn {
+      position: relative;
+      appearance: none;
+      border: 1px solid rgba(110, 210, 255, 0.28);
+      background: rgba(18, 32, 66, 0.85);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      background: rgba(34, 58, 108, 0.92);
+      border-color: var(--cyan);
+    }
+    .hud-btn:active { transform: scale(0.96); }
+    .hud-btn.active {
+      background: rgba(71, 229, 255, 0.22);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+    .hud-btn.amber-btn {
+      border-color: rgba(255, 179, 71, 0.45);
+      color: #ffe2ab;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--amber-glow);
+      color: #081124;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 10px rgba(255, 123, 41, 0.7);
+    }
+
+    /* ALERT BANNERS */
+    #alert-stack {
+      position: fixed;
+      top: calc(66px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 24;
+    }
+
+    #chaos-banner {
+      background: rgba(168, 24, 24, 0.92);
+      border: 1.5px solid #ff7a70;
+      color: #fff2f0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 7px 16px;
+      border-radius: 999px;
+      box-shadow: 0 0 24px rgba(255, 68, 56, 0.65);
+      animation: pulseWarn 0.8s ease-in-out infinite alternate;
+      white-space: nowrap;
+    }
+
+    #eclipse-badge {
+      background: rgba(24, 40, 78, 0.9);
+      border: 1px solid var(--amber);
+      color: #ffe0a3;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(255, 179, 71, 0.4);
+      white-space: nowrap;
+    }
+
+    @keyframes pulseWarn {
+      from { transform: scale(1); opacity: 0.9; }
+      to { transform: scale(1.035); opacity: 1; }
+    }
+
+    /* RIGHT TELEMETRY PANEL */
+    #telemetry-panel {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      right: calc(12px + var(--safe-right));
+      width: 248px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: width 0.16s ease;
+    }
+
+    #telemetry-panel.collapsed {
+      width: auto;
+      padding: 6px 8px;
+    }
+    #telemetry-panel.collapsed .tele-body {
+      display: none;
+    }
+
+    .tele-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tele-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    #telemetry-panel.collapsed .tele-title {
+      display: none;
+    }
+
+    .tele-mini-btn {
+      appearance: none;
+      border: 1px solid rgba(110, 210, 255, 0.25);
+      background: rgba(20, 36, 72, 0.8);
+      color: #d2eeff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tele-body {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tele-planet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    #tele-planet-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    #btn-remove-planet {
+      appearance: none;
+      border: 1px solid rgba(255, 95, 86, 0.45);
+      background: rgba(140, 28, 28, 0.55);
+      color: #ffc2bd;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tele-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .tele-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 7px;
+      padding: 5px 7px;
+    }
+    .tele-key {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+    .tele-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #eef8ff;
+      margin-top: 1px;
+    }
+    .tele-val.safe { color: var(--emerald); }
+    .tele-val.danger { color: #ff7a70; }
+
+    .spark-wrap {
+      border: 1px solid rgba(110, 210, 255, 0.22);
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(6, 12, 26, 0.8);
+    }
+    #telemetry-canvas {
+      display: block;
+      width: 100%;
+      height: 68px;
+    }
+    .spark-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      padding: 3px 6px;
+      color: var(--text-dim);
+      background: rgba(12, 22, 46, 0.75);
+    }
+    .leg-cyan { color: var(--cyan); font-weight: 700; }
+    .leg-amber { color: var(--amber); font-weight: 700; }
+
+    /* BOTTOM PLANET ARCHITECT DOCK */
+    #planet-dock {
+      position: fixed;
+      bottom: calc(10px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 20px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    #dock-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c8e7ff;
+      background: rgba(8, 15, 34, 0.78);
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 210, 255, 0.22);
+      text-align: center;
+    }
+
+    .dock-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .planet-card {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 12px;
+      min-height: 46px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(110, 210, 255, 0.24);
+      background: rgba(16, 28, 58, 0.85);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: grab;
+      transition: border-color 0.12s, background 0.12s, transform 0.1s;
+      touch-action: none;
+    }
+    .planet-card:hover {
+      border-color: var(--cyan);
+      background: rgba(24, 44, 86, 0.92);
+    }
+    .planet-card.active {
+      border-color: var(--amber);
+      background: rgba(255, 179, 71, 0.16);
+      box-shadow: 0 0 16px rgba(255, 179, 71, 0.25);
+    }
+
+    .planet-orb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .orb-rocky {
+      background: radial-gradient(circle at 30% 30%, #ffd2a6, #d98a5b 55%, #4d3538 100%);
+      box-shadow: 0 0 8px rgba(217, 138, 91, 0.5);
+    }
+    .orb-gas {
+      background: radial-gradient(circle at 30% 30%, #ffe6be, #e6a86a 52%, #506c85 100%);
+      box-shadow: 0 0 10px rgba(230, 168, 106, 0.55);
+    }
+    .orb-ice {
+      background: radial-gradient(circle at 30% 30%, #eefcff, #8ad8f0 55%, #2f5c78 100%);
+      box-shadow: 0 0 8px rgba(138, 216, 240, 0.55);
+    }
+
+    .planet-card-text {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      line-height: 1.15;
+    }
+    .planet-card-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .planet-card-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 30px;
+      background: rgba(110, 210, 255, 0.2);
+    }
+
+    .dock-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #sep-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 179, 71, 0.3);
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffd996;
+    }
+    #sep-slider {
+      width: 82px;
+      accent-color: var(--amber);
+    }
+
+    /* TUTORIAL WIZARD CARD */
+    #tutorial-card {
+      position: fixed;
+      top: calc(70px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      width: min(320px, calc(100vw - 28px));
+      background: rgba(10, 19, 44, 0.94);
+      border: 1.5px solid var(--amber);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 179, 71, 0.22);
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .tut-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    #tut-step-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+    }
+    #btn-tut-skip {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    #btn-tut-skip:hover { color: #ffffff; }
+
+    #tut-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    #tut-body {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d6e9ff;
+    }
+    #tut-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+
+    #btn-tut-next {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      min-height: 40px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: #081124;
+      background: linear-gradient(135deg, #ffc464, #5ce6ff);
+      cursor: pointer;
+    }
+    #btn-tut-next:disabled {
+      opacity: 0.6;
+      cursor: default;
+      background: rgba(110, 210, 255, 0.25);
+      color: #cceeff;
+    }
+
+    /* CONTEXTUAL DISCOVERY POPUP */
+    #concept-popup {
+      position: fixed;
+      top: calc(70px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      width: min(330px, calc(100vw - 28px));
+      background: rgba(10, 20, 46, 0.95);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(71, 229, 255, 0.24);
+      pointer-events: auto;
+      z-index: 32;
+    }
+
+    #concept-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+    #concept-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    #concept-body {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d6ebff;
+    }
+    #concept-real {
+      margin: 0 0 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #ffd899;
+      background: rgba(255, 179, 71, 0.1);
+      padding: 7px 9px;
+      border-radius: 8px;
+      border-left: 3px solid var(--amber);
+    }
+    #btn-concept-ok {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 38px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      background: var(--cyan);
+      color: #071226;
+      cursor: pointer;
+    }
+
+    /* MODALS (FIELD GUIDE & LAB) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 8, 20, 0.76);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: min(680px, 100%);
+      max-height: min(86dvh, 720px);
+      display: flex;
+      flex-direction: column;
+      background: rgba(11, 20, 46, 0.97);
+      border: 1.5px solid rgba(110, 210, 255, 0.38);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(110, 210, 255, 0.2);
+      background: rgba(16, 28, 60, 0.85);
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 19px;
+      color: #ffffff;
+    }
+    .modal-close {
+      appearance: none;
+      border: 1px solid rgba(110, 210, 255, 0.35);
+      background: rgba(25, 44, 86, 0.85);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .modal-scroll {
+      padding: 14px 18px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .guide-item {
+      background: rgba(20, 34, 68, 0.68);
+      border: 1px solid rgba(110, 210, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .guide-item.discovered {
+      border-color: rgba(76, 240, 178, 0.45);
+    }
+    .guide-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .guide-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .guide-status {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+    .guide-item h4 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: #ffffff;
+    }
+    .guide-plain {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d6eaff;
+    }
+    .guide-real {
+      margin: 0;
+      font-size: 12.5px;
+      color: #ffd899;
+    }
+
+    .lab-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin: 4px 0 0;
+    }
+
+    .lab-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(20, 34, 68, 0.72);
+      border: 1px solid rgba(110, 210, 255, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .lab-card.active {
+      border-color: var(--emerald);
+      background: rgba(24, 58, 72, 0.55);
+    }
+    .lab-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .lab-card-sub {
+      font-size: 13px;
+      color: #cde6ff;
+      margin-top: 2px;
+    }
+    .lab-card-fact {
+      font-size: 12px;
+      color: #ffda9c;
+      margin-top: 4px;
+    }
+
+    .lab-action-btn {
+      appearance: none;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      min-height: 40px;
+      min-width: 118px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .lab-action-btn.is-buy {
+      background: linear-gradient(135deg, #ffc464, #ff9238);
+      color: #081124;
+    }
+    .lab-action-btn.is-select {
+      background: var(--cyan);
+      color: #081124;
+    }
+    .lab-action-btn.is-active {
+      background: rgba(76, 240, 178, 0.2);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      cursor: default;
+    }
+    .lab-action-btn.is-locked {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    /* ================= MOBILE & COMPACT VIEWPORTS ================= */
+    @media (max-width: 860px) {
+      #top-bar {
+        /* Leave clear space on top-left for host Play menu on phones */
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-btn {
+        min-height: 38px;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      .planet-card {
+        padding: 5px 9px;
+        min-height: 44px;
+      }
+      .planet-card-sub { display: none; }
+      .dock-divider { display: none; }
+      #dock-hint { display: none; }
+      .lab-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .lab-action-btn { width: 100%; }
+    }
+
+    @media (max-width: 560px) {
+      .dock-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+    }
+
+    @media (max-height: 480px) {
+      /* Phone landscape: keep vertical footprint ultra-lean so nothing overlaps the dock */
+      #top-bar { top: 6px; }
+      #telemetry-panel { top: 54px; width: 215px; }
+      #planet-dock { bottom: 6px; }
+      .dock-bar { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; }
+      .planet-card { min-height: 40px; padding: 4px 8px; }
+      #tutorial-card, #concept-popup {
+        top: 54px;
+        left: calc(10px + var(--safe-left));
+        width: 248px;
+        max-height: calc(100dvh - 122px);
+        overflow-y: auto;
+        padding: 8px 11px;
+      }
+      #tut-title, #concept-title {
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      #tut-body, #concept-body {
+        font-size: 12px;
+        line-height: 1.32;
+        margin-bottom: 6px;
+      }
+      #tut-hint {
+        font-size: 11px;
+        margin-bottom: 7px;
+      }
+      #btn-tut-next, #btn-concept-ok {
+        min-height: 32px;
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Binary Star Orbital Simulation"></canvas>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Twin-Star Orbital Observatory</div>
+      <h1 class="title-heading">DOUBLE-SUNSET ARCHITECT</h1>
+      <p class="title-sub">
+        Plot stable double-sunset worlds around twin amber and cyan suns! Discover safe P-Type and S-Type orbits, track real eclipses, and avoid the chaotic expulsion zone.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">P-Type Circumbinary</span>
+        <span class="title-pill amber">S-Type Circumstellar</span>
+        <span class="title-pill red">Chaotic Expulsion Zone</span>
+      </div>
+      <button id="btn-start-mission" type="button">Start Mission</button>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud-root" class="hidden">
+    <!-- TOP BAR -->
+    <header id="top-bar">
+      <div class="hud-group">
+        <div class="stat-chip" title="Research Points earned by stable worlds">
+          <span class="stat-label">RP</span>
+          <span id="hud-rp" class="stat-val">25</span>
+        </div>
+        <div class="stat-chip" title="Planets in stable orbits">
+          <span class="stat-label">Stable</span>
+          <span id="hud-stable" class="stat-val amber">0</span>
+        </div>
+        <button id="btn-preset" class="hud-btn amber-btn" type="button" title="Switch Binary Star System">
+          Tight Binary
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-pause" class="hud-btn" type="button">❚❚ Pause</button>
+        <button class="hud-btn active" type="button" data-speed="1">1x</button>
+        <button class="hud-btn" type="button" data-speed="2">2x</button>
+        <button class="hud-btn" type="button" data-speed="5">5x</button>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-lab" class="hud-btn amber-btn" type="button">
+          Lab
+          <span id="lab-badge" class="badge-dot hidden">0</span>
+        </button>
+        <button id="btn-guide" class="hud-btn" type="button">Field Guide</button>
+        <button id="btn-clear-system" class="hud-btn" type="button" title="Clear all planets">Clear</button>
+        <button id="btn-mute" class="hud-btn active" type="button" aria-label="Toggle Sound">Audio</button>
+      </div>
+    </header>
+
+    <!-- ALERTS -->
+    <div id="alert-stack">
+      <div id="chaos-banner" class="hidden">⚠ GRAVITY MELTDOWN — CHAOTIC EJECTION IMMINENT!</div>
+      <div id="eclipse-badge" class="hidden">☀ DOUBLE-STAR ECLIPSE IN PROGRESS</div>
+    </div>
+
+    <!-- TELEMETRY & LIGHT CURVE PANEL -->
+    <aside id="telemetry-panel">
+      <div class="tele-head">
+        <span class="tele-title">Telemetry &amp; Light Curve</span>
+        <button id="btn-tele-toggle" class="tele-mini-btn" type="button">Hide ▶</button>
+      </div>
+      <div class="tele-body">
+        <div class="tele-planet-header">
+          <span id="tele-planet-name">No Planet Selected</span>
+          <button id="btn-remove-planet" class="hidden" type="button">Remove</button>
+        </div>
+        <div class="tele-grid">
+          <div class="tele-cell">
+            <div class="tele-key">Orbit Zone</div>
+            <div id="tele-zone" class="tele-val">—</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-key">Surface Temp</div>
+            <div id="tele-temp" class="tele-val">—</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-key">Orbital Period</div>
+            <div id="tele-period" class="tele-val">—</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-key">Stability</div>
+            <div id="tele-stability" class="tele-val">—</div>
+          </div>
+        </div>
+        <div id="tele-spectro-row" class="tele-cell hidden">
+          <div class="tele-key">Spectrometer Eclipse Dip</div>
+          <div id="tele-dip" class="tele-val">0% (Clear)</div>
+        </div>
+        <div class="spark-wrap">
+          <canvas id="telemetry-canvas" width="222" height="68"></canvas>
+          <div class="spark-legend">
+            <span class="leg-cyan">— Starlight Curve</span>
+            <span class="leg-amber">— Temp Swing</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- INTERACTIVE TUTORIAL WIZARD -->
+    <section id="tutorial-card" class="hidden" aria-live="polite">
+      <div class="tut-top">
+        <span id="tut-step-label">STEP 1 OF 4</span>
+        <button id="btn-tut-skip" type="button">Skip Tutorial</button>
+      </div>
+      <h3 id="tut-title">Welcome!</h3>
+      <p id="tut-body"></p>
+      <div id="tut-hint"></div>
+      <button id="btn-tut-next" type="button">Next →</button>
+    </section>
+
+    <!-- AUTO-TRIGGERED DISCOVERY POPUP -->
+    <section id="concept-popup" class="hidden" aria-live="polite">
+      <div id="concept-tag">NEW DISCOVERY</div>
+      <h4 id="concept-title"></h4>
+      <p id="concept-body"></p>
+      <p id="concept-real"></p>
+      <button id="btn-concept-ok" type="button">Got It!</button>
+    </section>
+
+    <!-- BOTTOM PLANET ARCHITECT DOCK -->
+    <footer id="planet-dock">
+      <div id="dock-hint">Drag a world card or click the orbital chart to launch a planet</div>
+      <div class="dock-bar">
+        <button class="planet-card" type="button" data-planet-kind="rocky">
+          <span class="planet-orb orb-rocky"></span>
+          <span class="planet-card-text">
+            <span class="planet-card-name">Rocky World</span>
+            <span class="planet-card-sub">Goldilocks Bonus</span>
+          </span>
+        </button>
+        <button class="planet-card active" type="button" data-planet-kind="gas">
+          <span class="planet-orb orb-gas"></span>
+          <span class="planet-card-text">
+            <span class="planet-card-name">Gas Giant</span>
+            <span class="planet-card-sub">Kepler-16b Class</span>
+          </span>
+        </button>
+        <button class="planet-card" type="button" data-planet-kind="ice">
+          <span class="planet-orb orb-ice"></span>
+          <span class="planet-card-text">
+            <span class="planet-card-name">Ice World</span>
+            <span class="planet-card-sub">Outer Rim Cryo</span>
+          </span>
+        </button>
+
+        <div class="dock-divider"></div>
+
+        <div class="dock-tools">
+          <button id="btn-toggle-zones" class="hud-btn active" type="button">Zones</button>
+          <button id="btn-toggle-hz" class="hud-btn" type="button">🔒 Habitable</button>
+          <div id="sep-slider-wrap" class="hidden">
+            <span>Sep</span>
+            <input id="sep-slider" type="range" min="0.18" max="2.4" step="0.04" value="0.24">
+            <span id="sep-slider-val">0.24 AU</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- FIELD GUIDE / GLOSSARY MODAL -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Astronomy Field Guide">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Astronomy Field Guide</h3>
+        <button id="btn-close-guide" class="modal-close" type="button">Close</button>
+      </div>
+      <div id="guide-list" class="modal-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ASTRONOMY LAB / UNLOCKS MODAL -->
+  <div id="lab-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Astronomy Lab and Binary Presets">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Astronomy Lab &amp; Systems (<span id="lab-rp-display">25 RP</span>)</h3>
+        <button id="btn-close-lab" class="modal-close" type="button">Close</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="lab-section-title">Binary Star Presets</div>
+        <div id="lab-presets-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <div class="lab-section-title">Realistic Astronomy Tools</div>
+        <div id="lab-tools-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

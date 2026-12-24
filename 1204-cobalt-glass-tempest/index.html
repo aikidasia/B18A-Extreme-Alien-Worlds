@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cobalt Glass Tempest — HD 189733b Meteorology Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Status HUD -->
+    <header id="top-hud" class="hud-bar hidden" aria-label="Mission Telemetry">
+      <div class="hud-left">
+        <div class="mission-pill">
+          <span id="hud-stage-badge" class="stage-tag">SHIFT 1/4</span>
+          <span id="hud-stage-name" class="stage-name">Baseline Scan</span>
+        </div>
+        <div class="task-pill" id="hud-task-text">Match the shifted hotspot longitude</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-chip" title="Science Score">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="integrity-chip" title="Sensor Data Integrity">
+          <span class="stat-label">INTEGRITY</span>
+          <div class="integrity-bar">
+            <div id="hud-integrity-fill" class="integrity-fill" style="width: 100%"></div>
+          </div>
+          <span id="hud-integrity-text" class="stat-value">100%</span>
+        </div>
+        <button id="btn-guide" class="icon-btn" type="button" aria-label="Open Field Guide">
+          <span class="btn-icon">?</span>
+          <span class="btn-text">Guide</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio">
+          <span id="mute-icon" class="btn-icon">♪</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Thermal Surge Crisis Banner -->
+    <div id="surge-banner" class="surge-banner hidden" role="alert">
+      <div class="surge-pulse-dot"></div>
+      <div class="surge-info">
+        <strong id="surge-title">THERMAL SURGE DETECTED</strong>
+        <span id="surge-desc">Supersonic hotspot shifted! Recalibrate now!</span>
+      </div>
+      <div class="surge-timer-wrap">
+        <span id="surge-timer" class="surge-timer">14.0s</span>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial & Concept Explanation Dock (non-occluding) -->
+    <section id="edu-dock" class="edu-dock hidden" aria-label="Interactive Science Guide">
+      <div class="edu-dock-main">
+        <span id="edu-badge" class="stage-tag">TUTORIAL 1 / 3</span>
+        <strong id="edu-title" class="edu-title">Welcome to HD 189733b</strong>
+        <span id="edu-body" class="edu-body"></span>
+      </div>
+      <div class="edu-dock-actions">
+        <button id="btn-edu-prev" class="secondary-btn compact-btn hidden" type="button">Back</button>
+        <button id="btn-edu-next" class="hero-btn compact-btn" type="button">Next</button>
+        <button id="btn-edu-dismiss" class="text-btn compact-btn" type="button">Dismiss</button>
+      </div>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <main id="workspace">
+      <!-- Left / Primary Visual Column: Planet + Phase Curve -->
+      <section id="visual-stage" aria-label="Orbital Observatory Display">
+        <div id="planet-viewport">
+          <canvas id="planet-canvas"></canvas>
+          <div id="planet-readout" class="canvas-chip top-left hidden">
+            <span class="chip-title">HD 189733b · EQUATORIAL ORBIT</span>
+            <span id="planet-telemetry" class="chip-mono">JET: 8,700 km/h (Mach 7.0) · 1,080°C</span>
+          </div>
+          <div id="planet-hint" class="canvas-chip bottom-center hidden">
+            Drag or tap along the equator to aim the Hotspot Reticle
+          </div>
+        </div>
+
+        <div id="phase-dock" class="panel-card hidden">
+          <div class="panel-head">
+            <span class="panel-title">INFRARED PHASE CURVE</span>
+            <span id="phase-status" class="status-pill">PEAK SHIFT: +32°E</span>
+          </div>
+          <div class="canvas-wrap phase-canvas-wrap">
+            <canvas id="phase-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Instrument Console -->
+      <aside id="instrument-dock" class="panel-card hidden" aria-label="Meteorology Instruments">
+        <nav class="instrument-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="phase" role="tab" aria-selected="true" type="button">
+            Jet Map
+          </button>
+          <button class="tab-btn locked" data-tab="silicate" role="tab" aria-selected="false" type="button">
+            Silicate
+          </button>
+          <button class="tab-btn locked" data-tab="spectrometer" role="tab" aria-selected="false" type="button">
+            Spectrometer
+          </button>
+        </nav>
+
+        <!-- Tab 1: Phase-Curve & Equatorial Jet Mapper -->
+        <div id="tab-phase" class="tab-panel active">
+          <div class="instrument-intro">
+            Align your reticle with the eastward-shifted thermal hotspot and match the supersonic jet velocity.
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-longitude">Hotspot Shift (° East)</label>
+              <span id="val-longitude" class="mono-val">+15°E</span>
+            </div>
+            <input id="slider-longitude" type="range" min="0" max="60" step="1" value="15">
+            <div class="range-ticks">
+              <span>0° Substellar</span>
+              <span>+30°E</span>
+              <span>+60°E</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-wind">Equatorial Jet Speed</label>
+              <span id="val-wind" class="mono-val">6,500 km/h · Mach 5.2</span>
+            </div>
+            <input id="slider-wind" type="range" min="4000" max="10500" step="100" value="6500">
+            <div class="range-ticks">
+              <span>4,000 km/h</span>
+              <span>8,700 km/h</span>
+              <span>10,500 km/h</span>
+            </div>
+          </div>
+
+          <div class="match-meter-box">
+            <div class="control-label-row">
+              <span>Phase-Curve Alignment</span>
+              <span id="val-phase-match" class="mono-val">0%</span>
+            </div>
+            <div class="match-bar"><div id="bar-phase-match" class="match-fill"></div></div>
+          </div>
+
+          <button id="btn-lock-phase" class="primary-action-btn" type="button">
+            Lock Jet Telemetry
+          </button>
+        </div>
+
+        <!-- Tab 2: Silicate Condensation & Cobalt Scattering -->
+        <div id="tab-silicate" class="tab-panel">
+          <div class="instrument-intro">
+            Find the altitude where vaporized silicate rock condenses into glass droplets that scatter deep cobalt-blue light.
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="slider-altitude">Condensation Altitude</label>
+              <span id="val-altitude" class="mono-val">40 km</span>
+            </div>
+            <input id="slider-altitude" type="range" min="15" max="115" step="1" value="40">
+            <div class="range-ticks">
+              <span>15 km (Too Hot)</span>
+              <span>65 km</span>
+              <span>115 km (Too Thin)</span>
+            </div>
+          </div>
+
+          <div class="silicate-readout-grid">
+            <div class="mini-stat">
+              <span class="mini-label">LAYER TEMP</span>
+              <span id="val-layer-temp" class="mini-val">1,120°C</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">COBALT SCATTER</span>
+              <span id="val-scatter" class="mini-val">48%</span>
+            </div>
+          </div>
+
+          <div class="match-meter-box">
+            <div class="control-label-row">
+              <span>Silicate Cloud Lock</span>
+              <span id="val-silicate-match" class="mono-val">0%</span>
+            </div>
+            <div class="match-bar"><div id="bar-silicate-match" class="match-fill"></div></div>
+          </div>
+
+          <button id="btn-lock-silicate" class="primary-action-btn" type="button">
+            Confirm Glass Layer
+          </button>
+        </div>
+
+        <!-- Tab 3: Thermal Spectrometer & Calibration Mini-Game -->
+        <div id="tab-spectrometer" class="tab-panel">
+          <div class="spec-canvas-wrap">
+            <canvas id="spec-canvas"></canvas>
+            <div class="spec-temp-tag">
+              FRICTION TEMP: <strong id="val-spec-temp">1,090°C</strong>
+            </div>
+          </div>
+
+          <div class="spec-sliders">
+            <div class="control-group compact">
+              <div class="control-label-row">
+                <label for="slider-ir1">2.4 µm Near-IR (H₂O/CO)</label>
+                <span id="val-ir1" class="mono-val">50%</span>
+              </div>
+              <input id="slider-ir1" type="range" min="10" max="100" step="1" value="50">
+            </div>
+
+            <div class="control-group compact">
+              <div class="control-label-row">
+                <label for="slider-ir2">4.5 µm Mid-IR (Silicate Peak)</label>
+                <span id="val-ir2" class="mono-val">50%</span>
+              </div>
+              <input id="slider-ir2" type="range" min="10" max="100" step="1" value="50">
+            </div>
+
+            <div class="control-group compact">
+              <div class="control-label-row">
+                <label for="slider-ir3">8.0 µm Far-IR (Thermal Glow)</label>
+                <span id="val-ir3" class="mono-val">50%</span>
+              </div>
+              <input id="slider-ir3" type="range" min="10" max="100" step="1" value="50">
+            </div>
+          </div>
+
+          <div class="match-meter-box">
+            <div class="control-label-row">
+              <span>Spectrometer Calibration</span>
+              <span id="val-spec-match" class="mono-val">0%</span>
+            </div>
+            <div class="match-bar"><div id="bar-spec-match" class="match-fill"></div></div>
+          </div>
+
+          <button id="btn-lock-spec" class="primary-action-btn" type="button">
+            Calibrate Spectrometer
+          </button>
+        </div>
+
+        <!-- Feedback Toast inside Console -->
+        <div id="console-feedback" class="console-feedback" aria-live="polite"></div>
+      </aside>
+    </main>
+
+    <!-- Title Overlay (over live animated cobalt HD 189733b) -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-card">
+        <div class="eyebrow">EXOPLANET METEOROLOGY CONSOLE · HD 189733b</div>
+        <h1 class="game-title">COBALT GLASS TEMPEST</h1>
+        <p class="title-subtitle">
+          From afar, HD 189733b looks like a peaceful cobalt-blue marble—yet its blue glow comes from
+          molten silicate glass whipping sideways at <strong>8,700 km/h</strong> (Mach 7) in a 1,000°C furnace.
+        </p>
+        <div class="title-meta-row">
+          <span class="meta-badge">Hot Jupiter Sim</span>
+          <span class="meta-badge">Phase-Curve Decoding</span>
+          <span class="meta-badge" id="title-highscore">Best Score: 0</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="hero-btn" type="button">Begin Expedition</button>
+          <button id="btn-title-guide" class="secondary-btn" type="button">Field Guide</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / K-12 Glossary Modal -->
+    <div id="guide-overlay" class="overlay-backdrop hidden">
+      <div class="modal-card guide-card">
+        <div class="modal-header">
+          <span class="stage-tag">K–12 METEOROLOGY FIELD GUIDE</span>
+          <button id="btn-guide-close" class="secondary-btn compact-btn" type="button">Close</button>
+        </div>
+        <h2 class="modal-title">HD 189733b Science Glossary</h2>
+        <p class="guide-intro">Plain-language definitions for students and parents exploring alien weather.</p>
+        <div id="guide-list" class="guide-list"></div>
+      </div>
+    </div>
+
+    <!-- Expedition Complete / Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay-backdrop hidden">
+      <div class="modal-card summary-card">
+        <div class="modal-header">
+          <span id="summary-badge" class="stage-tag">EXPEDITION COMPLETE</span>
+        </div>
+        <h2 id="summary-title" class="modal-title">Atmospheric Report Logged</h2>
+        <p id="summary-body" class="modal-body"></p>
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <span class="mini-label">SCIENCE SCORE</span>
+            <span id="summary-score" class="summary-val">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="mini-label">HIGH SCORE</span>
+            <span id="summary-best" class="summary-val">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="mini-label">SURGES STABILIZED</span>
+            <span id="summary-surges" class="summary-val">0</span>
+          </div>
+        </div>
+        <div id="summary-facts" class="callout-box"></div>
+        <div class="modal-footer">
+          <button id="btn-summary-guide" class="secondary-btn" type="button">Field Guide</button>
+          <button id="btn-restart" class="hero-btn small" type="button">New Expedition</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
