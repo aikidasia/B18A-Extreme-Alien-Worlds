@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready" content="any">
+    <title>Spectrum on Trial — Astrobiology Court</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Title Overlay over live animated courtroom -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <img src="assets/sprites/gavel_emblem.png" alt="Astrobiology Court Seal" class="title-emblem">
+        <div class="title-kicker">ASTROBIOLOGY BIOSIGNATURE COURT</div>
+        <h1 class="title-heading">SPECTRUM ON TRIAL</h1>
+        <p class="title-lead">
+          Take the bench as an exoplanet judge. Cross-examine space-telescope spectra,
+          expose fake-oxygen traps, and rule on alien life with real science.
+        </p>
+        <div class="title-badges">
+          <span class="pill pill-cyan">JWST &amp; HWO Spectra</span>
+          <span class="pill pill-emerald">O₂ + CH₄ Disequilibrium</span>
+          <span class="pill pill-amber">6 Progressive Cases</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+            ENTER COURTROOM
+          </button>
+          <button id="btn-continue" class="btn btn-secondary btn-lg hidden" type="button">
+            CONTINUE CASE
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Courtroom Shell -->
+    <div id="game-shell" class="game-shell hidden">
+      <!-- Top Case Header -->
+      <header class="top-header">
+        <div class="header-case">
+          <span id="hdr-case-num" class="case-badge">CASE 0 / 5</span>
+          <div class="header-planet-wrap">
+            <h1 id="hdr-planet-name" class="hdr-planet-name">Veridia-4b</h1>
+            <span id="hdr-star-pill" class="star-pill">Calm Sun-like Star</span>
+          </div>
+        </div>
+
+        <div class="header-metrics">
+          <div class="rep-box">
+            <div class="rep-label-row">
+              <span>JUDGE CONFIDENCE</span>
+              <strong id="hdr-rep-val">100%</strong>
+            </div>
+            <div class="rep-track">
+              <div id="hdr-rep-fill" class="rep-fill" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="score-box">
+            <span class="score-label">SCORE</span>
+            <strong id="hdr-score-val">0</strong>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-glossary" class="btn btn-ghost btn-sm" type="button">
+            <span>Glossary</span>
+            <span id="glossary-count" class="count-chip">0/10</span>
+          </button>
+          <button id="btn-mute" class="btn btn-ghost btn-sm" type="button" aria-label="Toggle Audio">
+            Sound: ON
+          </button>
+          <button id="btn-reset" class="btn btn-ghost btn-sm" type="button">
+            New Trial
+          </button>
+        </div>
+      </header>
+
+      <!-- Interactive Tutorial Banner (Case 0 only) -->
+      <section id="tutorial-banner" class="tutorial-banner hidden" aria-live="polite">
+        <div class="tutorial-badge" id="tutorial-step-title">Step 1 of 4</div>
+        <p id="tutorial-step-text" class="tutorial-text"></p>
+      </section>
+
+      <!-- Main 2-Column Courtroom Workspace -->
+      <main class="court-grid">
+        <!-- Left Column: Spectrograph Bench + Verdict Panel -->
+        <div class="col-main">
+          <!-- Centerpiece Spectrograph Bench -->
+          <section class="panel spectrograph-panel" id="spectrograph-panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-kicker">TRANSMISSION SPECTROGRAPH BENCH</div>
+                <div id="case-subtitle" class="panel-sub">Tutorial Hearing • Temperate Ocean World</div>
+              </div>
+              <div class="instrument-controls">
+                <div class="seg-group" role="group" aria-label="Telescope Mode">
+                  <button id="btn-mode-jwst" class="seg-btn active" type="button">
+                    JWST Standard
+                  </button>
+                  <button id="btn-mode-hwo" class="seg-btn locked" type="button" title="Unlocks in Case 4">
+                    HWO High-Res
+                  </button>
+                </div>
+                <button id="btn-zoom" class="btn btn-outline btn-xs hidden" type="button">
+                  Band Zoom: OFF
+                </button>
+              </div>
+            </div>
+
+            <div class="spectrum-wrap">
+              <canvas id="spectrum-canvas"></canvas>
+            </div>
+
+            <div class="gas-section">
+              <div class="gas-header-row">
+                <span class="gas-label">GAS REFERENCE OVERLAYS (toggle to match peaks):</span>
+                <button id="btn-clear-gases" class="link-btn" type="button">Clear All</button>
+              </div>
+              <div id="gas-bar" class="gas-bar"></div>
+              <div id="gas-hint" class="gas-hint">
+                Tap any gas button above to overlay its light-absorption barcode on the graph.
+              </div>
+            </div>
+          </section>
+
+          <!-- Verdict Gavel Panel -->
+          <section class="panel verdict-panel" id="verdict-panel">
+            <div class="panel-head compact">
+              <div class="panel-kicker">VERDICT GAVEL PANEL</div>
+              <span class="panel-hint">1. Choose ruling &nbsp;•&nbsp; 2. Select reason &nbsp;•&nbsp; 3. Slam gavel</span>
+            </div>
+
+            <div class="verdict-buttons" id="verdict-buttons">
+              <button class="verdict-btn verdict-life" data-verdict="certify_life" type="button">
+                <span class="v-title">Certify Biosignature</span>
+                <span class="v-sub">Strong evidence of life</span>
+              </button>
+              <button class="verdict-btn verdict-false" data-verdict="abiotic_false_positive" type="button">
+                <span class="v-title">Abiotic False Positive</span>
+                <span class="v-sub">Non-living chemistry</span>
+              </button>
+              <button class="verdict-btn verdict-inc" data-verdict="inconclusive" type="button">
+                <span class="v-title">Request More Data</span>
+                <span class="v-sub">Inconclusive / hazy</span>
+              </button>
+            </div>
+
+            <div class="reason-block">
+              <div class="reason-label">JUSTIFY YOUR RULING (plain-science evidence):</div>
+              <div id="reason-list" class="reason-list"></div>
+            </div>
+
+            <div class="gavel-row">
+              <div id="gavel-readiness" class="gavel-readiness">
+                Select a verdict and supporting reason to rule.
+              </div>
+              <button id="btn-slam-gavel" class="btn btn-gavel" type="button" disabled>
+                SLAM GAVEL &amp; RULE
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Planet Dossier + Cross-Examination Desk -->
+        <aside class="col-side">
+          <!-- Planet & Starlight Dossier -->
+          <section class="panel dossier-panel">
+            <div class="panel-head compact">
+              <div class="panel-kicker">EXOPLANET &amp; STARLIGHT DOSSIER</div>
+              <span id="dossier-star-name" class="mono-tag">Solis-Minor (G2V)</span>
+            </div>
+
+            <div class="planet-hero">
+              <div class="planet-frame">
+                <canvas id="planet-canvas" width="96" height="96"></canvas>
+              </div>
+              <div class="planet-brief">
+                <p id="case-briefing" class="briefing-text"></p>
+                <div class="uv-meter">
+                  <div class="uv-row">
+                    <span>UV STARLIGHT FLUX</span>
+                    <strong id="uv-label">Low / Calm</strong>
+                  </div>
+                  <div class="uv-track">
+                    <div id="uv-fill" class="uv-fill" style="width: 18%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="context-grid" class="context-grid"></div>
+          </section>
+
+          <!-- Cross-Examination Desk -->
+          <section class="panel exam-panel" id="exam-panel">
+            <div class="panel-head compact">
+              <div class="panel-kicker">CROSS-EXAMINATION DESK</div>
+              <span class="panel-hint">Run forensic tests before ruling</span>
+            </div>
+
+            <div class="exam-buttons">
+              <button class="exam-btn" data-exam="uv" type="button">
+                <span class="exam-title">Check UV Photolysis</span>
+                <span class="exam-sub">Can starlight fake O₂?</span>
+              </button>
+              <button class="exam-btn" data-exam="volcanism" type="button">
+                <span class="exam-title">Check Volcanic Outgassing</span>
+                <span class="exam-sub">Are volcanoes faking CH₄?</span>
+              </button>
+              <button class="exam-btn" data-exam="disequilibrium" type="button">
+                <span class="exam-title">Check Chemical Disequilibrium</span>
+                <span class="exam-sub">Do reactive gases coexist?</span>
+              </button>
+            </div>
+
+            <div id="findings-list" class="findings-list">
+              <div class="findings-empty">
+                No forensic tests run yet. Click a cross-examination check above to audit the atmosphere.
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Modal Layer (Concept Pop-ups, Verdict Debrief, Astro-Glossary, Campaign Summary) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+
+    <!-- Gavel Slam FX Flash -->
+    <div id="gavel-fx" class="gavel-fx hidden" aria-hidden="true">
+      <img src="assets/sprites/gavel_emblem.png" alt="" class="gavel-fx-img">
+      <div class="gavel-fx-text">ORDER IN THE COURT!</div>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

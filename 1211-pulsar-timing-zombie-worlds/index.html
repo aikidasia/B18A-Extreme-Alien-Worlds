@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Pulsar Timing: Zombie Worlds</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #070B12;
+      --panel-bg: rgba(10, 17, 29, 0.88);
+      --panel-border: rgba(0, 240, 255, 0.28);
+      --cyan: #00F0FF;
+      --cyan-dim: rgba(0, 240, 255, 0.16);
+      --amber: #FFB800;
+      --amber-dim: rgba(255, 184, 0, 0.18);
+      --magenta: #FF3366;
+      --emerald: #00E68A;
+      --text-main: #E6F4FF;
+      --text-muted: #8BA8C7;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport HUD layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Bar */
+    #top-bar {
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulse-dot 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .stage-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .stage-sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .planet-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .planet-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid rgba(139, 168, 199, 0.3);
+      color: var(--text-muted);
+      background: rgba(7, 11, 18, 0.65);
+      transition: all 0.25s ease;
+    }
+
+    .planet-pill.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+    }
+
+    .planet-pill.found {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-dim);
+      box-shadow: 0 0 10px rgba(255, 184, 0, 0.25);
+    }
+
+    .score-box {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+    .score-box span {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(13, 24, 41, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      position: relative;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.16);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #070B12;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    /* Bottom Control Deck */
+    #control-deck {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.65);
+      display: grid;
+      grid-template-columns: 1.7fr auto auto;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .filter-module {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .filter-label {
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .filter-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .filter-readout .match-tag {
+      margin-left: 6px;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(139, 168, 199, 0.2);
+      color: var(--text-muted);
+    }
+
+    .filter-readout .match-tag.locked {
+      background: rgba(0, 230, 138, 0.2);
+      color: var(--emerald);
+    }
+
+    .slider-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 36px;
+    }
+
+    input[type="range"]#noise-filter {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0D192B 0%, #162B47 50%, #0D192B 100%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]#noise-filter::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 3px solid #070B12;
+      box-shadow: 0 0 14px var(--cyan);
+      cursor: grab;
+    }
+
+    input[type="range"]#noise-filter::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 3px solid #070B12;
+      box-shadow: 0 0 14px var(--cyan);
+      cursor: grab;
+    }
+
+    .deck-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      min-width: 144px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(14, 26, 44, 0.95);
+      color: var(--text-main);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .deck-btn .btn-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+      letter-spacing: 0.02em;
+    }
+
+    .deck-btn:active {
+      transform: scale(0.96);
+    }
+
+    #btn-recalibrate.needs-recal {
+      border-color: var(--magenta);
+      background: rgba(255, 51, 102, 0.18);
+      box-shadow: 0 0 18px rgba(255, 51, 102, 0.45);
+      animation: pulse-warn 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse-warn {
+      0%, 100% { box-shadow: 0 0 10px rgba(255, 51, 102, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(255, 51, 102, 0.75); }
+    }
+
+    #btn-recalibrate.cooling {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #btn-lock {
+      border-color: rgba(255, 184, 0, 0.45);
+      background: rgba(35, 29, 14, 0.85);
+      color: var(--amber);
+    }
+
+    #btn-lock.ready {
+      border-color: var(--emerald);
+      background: linear-gradient(135deg, rgba(0, 230, 138, 0.28), rgba(0, 240, 255, 0.22));
+      color: #FFFFFF;
+      box-shadow: 0 0 22px rgba(0, 230, 138, 0.55);
+      animation: pulse-ready 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulse-ready {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 14px rgba(0, 230, 138, 0.45); }
+      50% { transform: scale(1.03); box-shadow: 0 0 26px rgba(0, 240, 138, 0.8); }
+    }
+
+    /* Toast feedback */
+    #toast-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 25;
+      background: rgba(10, 17, 29, 0.94);
+      border: 1px solid var(--cyan);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-main);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #toast-banner.warn {
+      border-color: var(--magenta);
+      color: #FFD1DC;
+    }
+
+    #toast-banner.success {
+      border-color: var(--emerald);
+      color: #C7FFE8;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 11, 18, 0.45) 0%, rgba(7, 11, 18, 0.84) 75%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(9, 16, 28, 0.9);
+      border: 1.5px solid rgba(0, 240, 255, 0.45);
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(0, 240, 255, 0.16), 0 18px 50px rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+    }
+
+    .title-sub {
+      margin: 8px 0 16px;
+      font-size: 16px;
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .title-desc {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #C7DDF5;
+    }
+
+    .primary-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 12px 30px;
+      border-radius: 12px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.26), rgba(0, 140, 255, 0.25));
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.42), rgba(0, 160, 255, 0.38));
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.6);
+      outline: none;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .title-meta {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Tutorial Card + Pointer */
+    #tutorial-box {
+      position: fixed;
+      z-index: 28;
+      pointer-events: auto;
+      max-width: 340px;
+      width: calc(100vw - 28px);
+      background: rgba(9, 18, 32, 0.96);
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.25), 0 12px 32px rgba(0, 0, 0, 0.78);
+      transition: top 0.25s ease, left 0.25s ease;
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tut-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .tut-skip {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+    }
+
+    .tut-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--cyan);
+    }
+
+    .tut-body {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .tut-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tut-action-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--emerald);
+    }
+
+    .tut-next-btn {
+      padding: 7px 14px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.2);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tut-arrow {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: rgba(9, 18, 32, 0.96);
+      border-left: 1.5px solid var(--cyan);
+      border-top: 1.5px solid var(--cyan);
+      transform: rotate(45deg);
+    }
+
+    .tut-arrow.point-down {
+      bottom: -9px;
+      left: 50%;
+      margin-left: -8px;
+      transform: rotate(225deg);
+    }
+
+    .tut-arrow.point-up {
+      top: -9px;
+      left: 50%;
+      margin-left: -8px;
+      transform: rotate(45deg);
+    }
+
+    /* Concept Pop-up & Discovery / Victory Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(5, 9, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 500px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(10, 18, 31, 0.97);
+      border: 1.5px solid var(--cyan);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.2), 0 18px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-card.amber-accent {
+      border-color: var(--amber);
+      box-shadow: 0 0 40px rgba(255, 184, 0, 0.22), 0 18px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: #FFFFFF;
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #D2E6FA;
+    }
+
+    .key-idea-box {
+      background: rgba(0, 240, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #E6F4FF;
+    }
+
+    .key-idea-box strong {
+      color: var(--cyan);
+    }
+
+    .discovery-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      background: rgba(7, 11, 18, 0.7);
+      border: 1px solid rgba(255, 184, 0, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .discovery-hero img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-cell {
+      background: rgba(7, 11, 18, 0.7);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .stat-cell .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-cell .stat-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-top: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Field Guide / Data Log Drawer */
+    #field-guide-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(430px, 94vw);
+      z-index: 50;
+      background: rgba(8, 14, 24, 0.98);
+      border-left: 1.5px solid var(--cyan);
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      pointer-events: auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.25);
+      margin-bottom: 12px;
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--cyan);
+      letter-spacing: 0.05em;
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .log-card {
+      background: rgba(13, 23, 39, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .log-card.locked {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .log-card-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .log-card-top img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+
+    .log-card h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--amber);
+    }
+
+    .log-card .log-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    .log-card p {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #D2E6FA;
+    }
+
+    /* Victory planets strip */
+    .victory-planets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .victory-planet-card {
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid rgba(255, 184, 0, 0.35);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .victory-planet-card img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      margin-bottom: 4px;
+    }
+
+    .victory-planet-card .vp-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--amber);
+    }
+
+    .victory-planet-card .vp-period {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Responsive adjustments for narrow & phone viewports */
+    @media (max-width: 860px) {
+      .planet-pills {
+        display: none;
+      }
+      #control-deck {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+      .filter-module {
+        grid-column: 1 / -1;
+      }
+      .deck-btn {
+        min-width: 0;
+        width: 100%;
+        min-height: 48px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-height: 460px) and (orientation: landscape) {
+      #hud-root {
+        padding: 6px 10px;
+      }
+      .hud-group {
+        padding: 4px 8px;
+      }
+      .stage-title {
+        font-size: 13px;
+      }
+      .stage-sub {
+        display: none;
+      }
+      #control-deck {
+        grid-template-columns: 1.6fr auto auto;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .filter-module {
+        grid-column: auto;
+      }
+      .deck-btn {
+        min-height: 44px;
+        min-width: 118px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .deck-btn .btn-sub {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .kbd-hint {
+        display: none;
+      }
+      .icon-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+      input[type="range"]#noise-filter::-webkit-slider-thumb {
+        width: 30px;
+        height: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Pulsar Timing Observatory and Oscilloscope"></canvas>
+
+  <div id="hud-root">
+    <!-- Top Telemetry HUD -->
+    <header id="top-bar" class="hidden">
+      <div class="hud-group stage-badge">
+        <span class="stage-dot"></span>
+        <div>
+          <div id="hud-stage-title" class="stage-title">STAGE 1/3 · SIGNAL ALPHA</div>
+          <div id="hud-stage-sub" class="stage-sub">PSR B1257+12 · 160.8 Hz</div>
+        </div>
+      </div>
+
+      <div class="hud-group planet-pills" id="hud-planet-pills">
+        <div class="planet-pill active" data-planet="draugr">b · ???</div>
+        <div class="planet-pill" data-planet="poltergeist">c · ???</div>
+        <div class="planet-pill" data-planet="phobetor">d · ???</div>
+      </div>
+
+      <div class="hud-group" style="gap: 10px;">
+        <div class="score-box">SCORE <span id="hud-score">0</span></div>
+        <button id="btn-field-guide" class="icon-btn" type="button" aria-label="Open Field Guide">
+          LOGS
+          <span id="log-unread-badge" class="badge-dot hidden">1</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <!-- Bottom Astronomer Control Deck -->
+    <section id="control-deck" class="hidden" aria-label="Astronomer Control Deck">
+      <div class="filter-module">
+        <div class="filter-header">
+          <span class="filter-label">Noise Filter <span class="kbd-hint">(←/→)</span></span>
+          <span class="filter-readout">
+            <strong id="filter-mhz">500 MHz</strong>
+            <span id="filter-match-tag" class="match-tag">TUNING</span>
+          </span>
+        </div>
+        <div class="slider-wrap">
+          <input id="noise-filter" type="range" min="0" max="100" step="1" value="50" aria-label="Noise Filter Bandpass Frequency">
+        </div>
+      </div>
+
+      <button id="btn-recalibrate" class="deck-btn" type="button">
+        <span>Recalibrate</span>
+        <span class="btn-sub">Reset Drift <span class="kbd-hint">[R]</span></span>
+      </button>
+
+      <button id="btn-lock" class="deck-btn" type="button">
+        <span>Lock Signal</span>
+        <span class="btn-sub" id="lock-btn-sub">Need 72% Clarity</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Interactive Tutorial Pointer Card -->
+  <aside id="tutorial-box" class="hidden" aria-label="Interactive Tutorial">
+    <div class="tut-arrow point-down" id="tut-arrow"></div>
+    <div class="tut-header">
+      <span class="tut-step-tag" id="tut-step-tag">TUTORIAL 1/4</span>
+      <button type="button" class="tut-skip" id="btn-tut-skip">Skip Guide</button>
+    </div>
+    <h3 class="tut-title" id="tut-title">Read the Pulsar Ticks</h3>
+    <p class="tut-body" id="tut-body"></p>
+    <div class="tut-footer">
+      <span class="tut-action-hint" id="tut-hint"></span>
+      <button type="button" class="tut-next-btn hidden" id="btn-tut-next">Next →</button>
+    </div>
+  </aside>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Arecibo Radio Observatory · 1992 Simulation</div>
+      <h1 class="title-main">PULSAR TIMING</h1>
+      <div class="title-sub">Zombie Worlds of PSR B1257+12</div>
+      <p class="title-desc">
+        The first exoplanets ever confirmed weren't found around a sun-like star—they were discovered by spotting microsecond timing hiccups in radio flashes from a dead, spinning neutron star.
+      </p>
+      <button id="btn-start" class="primary-cta" type="button">Begin Observation</button>
+      <div class="title-meta">K–12 Astronomy Lab · Real Pulsar Timing Physics</div>
+    </div>
+  </div>
+
+  <!-- Educational Concept Pop-up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-kicker">Astronomer's Note · New Concept</div>
+      <h2 class="modal-title" id="concept-title">What is a Pulsar?</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="key-idea-box" id="concept-key-idea"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="primary-cta" type="button" style="min-height: 44px; font-size: 15px; padding: 10px 22px;">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Planet Discovery Modal -->
+  <div id="discovery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card amber-accent">
+      <div class="modal-kicker">Exoplanet Confirmed · Data Log Unlocked</div>
+      <h2 class="modal-title" id="disc-title">Draugr (PSR B1257+12 b)</h2>
+      <div class="discovery-hero">
+        <img id="disc-img" src="assets/sprites/planet_draugr.png" alt="Discovered Exoplanet">
+        <p class="modal-body" id="disc-summary" style="margin: 0;"></p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-cell">
+          <div class="stat-label">Orbit</div>
+          <div class="stat-val" id="disc-orbit">25.3 days</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Mass</div>
+          <div class="stat-val" id="disc-mass">0.02 Earths</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Wobble</div>
+          <div class="stat-val" id="disc-wobble">±15 μs</div>
+        </div>
+      </div>
+      <div class="key-idea-box" id="disc-fact"></div>
+      <div class="modal-actions">
+        <button id="btn-disc-continue" class="primary-cta" type="button" style="min-height: 44px; font-size: 15px; padding: 10px 22px;">Next Signal →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Victory Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card amber-accent">
+      <div class="modal-kicker">1992 Discovery Complete · PSR B1257+12</div>
+      <h2 class="modal-title">All 3 Zombie Worlds Confirmed!</h2>
+      <p class="modal-body">
+        Using sub-millisecond radio timing, you uncovered the first confirmed planetary system beyond our Solar System—forged from the debris of a supernova explosion!
+      </p>
+      <div class="victory-planets">
+        <div class="victory-planet-card">
+          <img src="assets/sprites/planet_draugr.png" alt="Draugr">
+          <div class="vp-name">Draugr</div>
+          <div class="vp-period">25.3d · 0.02 M⊕</div>
+        </div>
+        <div class="victory-planet-card">
+          <img src="assets/sprites/planet_poltergeist.png" alt="Poltergeist">
+          <div class="vp-name">Poltergeist</div>
+          <div class="vp-period">66.5d · 4.3 M⊕</div>
+        </div>
+        <div class="victory-planet-card">
+          <img src="assets/sprites/planet_phobetor.png" alt="Phobetor">
+          <div class="vp-name">Phobetor</div>
+          <div class="vp-period">98.2d · 3.9 M⊕</div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-cell">
+          <div class="stat-label">Final Score</div>
+          <div class="stat-val" id="vic-score">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Best Score</div>
+          <div class="stat-val" id="vic-best">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Logs Found</div>
+          <div class="stat-val" id="vic-logs">4 / 4</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-vic-logs" class="icon-btn" type="button" style="min-height: 44px; padding: 10px 16px;">Open Field Guide</button>
+        <button id="btn-vic-replay" class="primary-cta" type="button" style="min-height: 44px; font-size: 15px; padding: 10px 22px;">Observe Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide / Data Log Drawer -->
+  <aside id="field-guide-drawer" class="hidden" aria-label="Observatory Field Guide">
+    <div class="drawer-header">
+      <h2>OBSERVATORY FIELD GUIDE</h2>
+      <button id="btn-close-drawer" class="icon-btn" type="button" aria-label="Close Field Guide">CLOSE</button>
+    </div>
+    <div class="drawer-list" id="drawer-list"></div>
+  </aside>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

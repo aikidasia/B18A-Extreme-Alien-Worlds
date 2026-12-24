@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cotton-Candy Cosmos — Super-Puff Exoplanet Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #140f2d;
+      --panel-bg: rgba(24, 18, 56, 0.84);
+      --panel-border: rgba(255, 196, 232, 0.32);
+      --pink: #ff9fd6;
+      --pink-bright: #ffbce3;
+      --lavender: #c9a7ff;
+      --mint: #8ff5dc;
+      --gold: #ffe08a;
+      --cyan: #8ce7ff;
+      --text-main: #fff8ff;
+      --text-dim: #d2c6f0;
+      --shadow: 0 8px 26px rgba(9, 6, 24, 0.55);
+      --font-display: 'Lilita One', system-ui, sans-serif;
+      --font-body: 'Varela Round', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    #hud-root.hidden {
+      display: none;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      color: var(--pink-bright);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    .preset-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 196, 232, 0.18);
+      color: var(--text-main);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #ff8ec9, #a67cff);
+      border-color: #ffe3f4;
+      color: #1c1038;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(255, 224, 138, 0.4);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      min-width: 40px;
+      min-height: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--pink-bright);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.accent {
+      background: linear-gradient(135deg, rgba(140, 231, 255, 0.25), rgba(143, 245, 220, 0.22));
+      border-color: var(--cyan);
+      color: #e8fcff;
+    }
+
+    /* Middle Workspace Row: Left Telemetry + Right Chart */
+    .mid-row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .telemetry-card {
+      padding: 10px 14px;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .telemetry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .planet-label {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--pink-bright);
+      letter-spacing: 0.3px;
+    }
+
+    .zone-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .zone-super-puff { background: rgba(255, 159, 214, 0.26); color: #ffd4ec; border: 1px solid var(--pink); }
+    .zone-sub-neptune { background: rgba(201, 167, 255, 0.26); color: #e9dcff; border: 1px solid var(--lavender); }
+    .zone-radius-valley { background: rgba(255, 224, 138, 0.26); color: #fff1c2; border: 1px solid var(--gold); }
+    .zone-super-earth { background: rgba(143, 245, 220, 0.26); color: #d6fff4; border: 1px solid var(--mint); }
+
+    .density-hero {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .density-value {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .density-unit {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .density-compare {
+      font-size: 13px;
+      color: var(--mint);
+      background: rgba(143, 245, 220, 0.11);
+      border-radius: 10px;
+      padding: 5px 9px;
+      line-height: 1.3;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .mini-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 5px 7px;
+      text-align: center;
+    }
+
+    .mini-stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .mini-stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Right Fulton Radius Valley Chart Panel */
+    .chart-panel {
+      width: 310px;
+      padding: 10px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .chart-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--lavender);
+      letter-spacing: 0.3px;
+    }
+
+    .chart-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    #valley-chart-canvas {
+      width: 100%;
+      height: 175px;
+      display: block;
+      border-radius: 10px;
+      background: rgba(12, 8, 30, 0.72);
+      cursor: pointer;
+    }
+
+    .chart-legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Spectrometer Live Bar (shown when scanning mode active) */
+    .spectro-bar {
+      align-self: center;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-color: var(--cyan);
+      background: rgba(16, 26, 58, 0.9);
+    }
+
+    .spectro-bar.hidden {
+      display: none;
+    }
+
+    .spectro-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--cyan);
+    }
+
+    .spectro-elements {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .elem-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .elem-chip.found {
+      color: #161030;
+      border-color: #ffffff;
+    }
+
+    .elem-chip.found.h2 { background: var(--pink); }
+    .elem-chip.found.he { background: var(--gold); }
+    .elem-chip.found.ch4 { background: var(--mint); }
+
+    /* Bottom Control Deck */
+    .control-deck {
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.5fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .slider-val {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"].cosmos-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].cosmos-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fff5fb, #ff9fd6);
+      border: 2.5px solid #2b1854;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"].cosmos-slider.uv-slider {
+      background: linear-gradient(90deg, #5d46b8, #d47aff, #ffe08a);
+    }
+
+    input[type="range"].cosmos-slider.haze-slider {
+      background: linear-gradient(90deg, #4b5d8a, #ff9fd6, #ffd4ec);
+    }
+
+    input[type="range"].cosmos-slider.time-slider {
+      background: linear-gradient(90deg, #8ce7ff, #c9a7ff, #8ff5dc);
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-ctrl-btn {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      color: #1b1035;
+      background: linear-gradient(135deg, #ffe08a, #ffbce3);
+      border: none;
+      border-radius: 10px;
+      padding: 6px 11px;
+      min-width: 40px;
+      min-height: 36px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease;
+    }
+
+    .mini-ctrl-btn.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .mini-ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    .spectro-cta {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.4px;
+      color: #122138;
+      background: linear-gradient(135deg, #8ce7ff, #8ff5dc);
+      border: 2px solid #e6fffa;
+      border-radius: 14px;
+      padding: 10px 16px;
+      min-height: 46px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(140, 231, 255, 0.32);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .spectro-cta.active {
+      background: linear-gradient(135deg, #ff9fd6, #ffe08a);
+      border-color: #fff6dc;
+      box-shadow: 0 4px 18px rgba(255, 159, 214, 0.45);
+    }
+
+    .spectro-cta:active {
+      transform: scale(0.96);
+    }
+
+    /* Title Screen Overlay over Live Animated Canvas */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 17, 64, 0.35), rgba(12, 8, 28, 0.72));
+      pointer-events: auto;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      max-width: 520px;
+      width: 100%;
+      padding: 28px 28px 24px;
+      text-align: center;
+      background: rgba(24, 16, 58, 0.86);
+      border: 2px solid rgba(255, 196, 232, 0.48);
+      border-radius: 26px;
+      box-shadow: 0 18px 50px rgba(8, 4, 24, 0.72);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--mint);
+      background: rgba(143, 245, 220, 0.14);
+      border: 1px solid rgba(143, 245, 220, 0.4);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 10px;
+    }
+
+    .title-main {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 6vw, 52px);
+      line-height: 1.05;
+      margin: 0 0 10px;
+      color: #fff2fb;
+      text-shadow: 0 4px 0 #5b2b8a, 0 8px 22px rgba(255, 159, 214, 0.45);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-dim);
+      margin: 0 0 22px;
+    }
+
+    .start-btn {
+      font-family: var(--font-display);
+      font-size: 24px;
+      letter-spacing: 0.6px;
+      color: #1f1042;
+      background: linear-gradient(135deg, #ffe08a 0%, #ff9fd6 55%, #b999ff 100%);
+      border: 3px solid #fff8ff;
+      border-radius: 999px;
+      padding: 13px 38px;
+      min-height: 56px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255, 159, 214, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.15s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 30px rgba(255, 159, 214, 0.6);
+    }
+
+    .start-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Interactive Tutorial Banner */
+    #tutorial-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 112px;
+      transform: translateX(-50%);
+      z-index: 25;
+      max-width: 500px;
+      width: calc(100vw - 28px);
+      padding: 14px 18px;
+      background: rgba(31, 20, 74, 0.94);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(8, 4, 24, 0.72);
+      pointer-events: auto;
+    }
+
+    #tutorial-banner.hidden {
+      display: none;
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tut-step-tag {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+    }
+
+    .tut-body {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+      margin: 0 0 10px;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Science Explanation & Field Guide Modal */
+    #science-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(11, 7, 26, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    #science-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 84dvh;
+      overflow-y: auto;
+      padding: 22px 24px 20px;
+      background: rgba(27, 18, 64, 0.96);
+      border: 2px solid var(--pink);
+      border-radius: 22px;
+      box-shadow: 0 18px 48px rgba(6, 3, 18, 0.8);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      margin: 0 0 10px;
+      color: var(--gold);
+    }
+
+    .modal-text {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin: 0 0 12px;
+    }
+
+    .modal-analogy {
+      background: rgba(143, 245, 220, 0.12);
+      border-left: 4px solid var(--mint);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2fff7;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .guide-item {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .guide-item.locked {
+      opacity: 0.55;
+    }
+
+    .guide-item h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--pink-bright);
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    /* Mobile Chart Toggle Button (hidden on wide desktop) */
+    #btn-toggle-chart {
+      display: none;
+    }
+
+    /* Responsive adjustments for narrow editor pane & phones */
+    @media (max-width: 960px) {
+      .control-deck {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px;
+      }
+      .chart-panel {
+        width: 260px;
+      }
+      #valley-chart-canvas {
+        height: 145px;
+      }
+    }
+
+    @media (max-width: 720px), (max-height: 500px) {
+      #hud-root {
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        gap: 6px;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+      .preset-pills {
+        display: none;
+      }
+      #btn-toggle-chart {
+        display: inline-flex;
+      }
+      .chart-panel.mobile-collapsed {
+        display: none;
+      }
+      .chart-panel {
+        position: fixed;
+        top: 62px;
+        right: 10px;
+        width: min(310px, calc(100vw - 20px));
+        z-index: 22;
+      }
+      .telemetry-card {
+        max-width: 220px;
+        padding: 8px 10px;
+      }
+      .density-value {
+        font-size: 21px;
+      }
+      .density-compare {
+        font-size: 12px;
+        padding: 4px 7px;
+      }
+      .control-deck {
+        padding: 8px 10px;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 10px;
+      }
+      .spectro-cta {
+        grid-column: span 2;
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 15px;
+      }
+      #tutorial-banner {
+        bottom: 148px;
+        padding: 10px 14px;
+      }
+    }
+
+    @media (max-height: 430px) {
+      /* Compact landscape phone */
+      .telemetry-grid {
+        display: none;
+      }
+      .control-deck {
+        grid-template-columns: 1fr 1fr 1.3fr auto;
+        padding: 6px 10px;
+      }
+      .spectro-cta {
+        grid-column: auto;
+        min-height: 40px;
+        padding: 6px 10px;
+        font-size: 14px;
+      }
+      #tutorial-banner {
+        bottom: 84px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay (over live animated star & cotton-candy planet) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Exoplanet Atmospheric Escape Lab</div>
+      <h1 class="title-main">Cotton-Candy Cosmos</h1>
+      <p class="title-sub">
+        Some giant exoplanets are lighter than cotton candy or Styrofoam! Blast their puffy hydrogen clouds with young-star UV wind over 100 million years and watch them shrink across the Fulton Radius Valley.
+      </p>
+      <button id="btn-start-game" class="start-btn" type="button">Start Lab</button>
+    </div>
+  </div>
+
+  <!-- Active HUD Overlay -->
+  <div id="hud-root" class="hidden">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="glass-panel brand-group">
+        <span class="brand-title">Cotton-Candy Cosmos</span>
+        <div class="preset-pills" id="preset-pills"></div>
+      </div>
+      <div class="top-actions">
+        <div class="stat-badge" id="rp-badge" title="Research Points">★ 0 RP</div>
+        <button id="btn-toggle-chart" class="icon-btn" type="button" aria-label="Toggle Radius Chart">Chart</button>
+        <button id="btn-field-guide" class="icon-btn accent" type="button" aria-label="Open Science Field Guide">Guide <span id="guide-count">0/6</span></button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio">Sound</button>
+      </div>
+    </div>
+
+    <!-- Middle Area: Telemetry (Left) + Radius Valley Chart (Right) -->
+    <div class="mid-row">
+      <div class="glass-panel telemetry-card" id="telemetry-card">
+        <div class="telemetry-header">
+          <span class="planet-label" id="hud-planet-name">Kepler-51b</span>
+          <span class="zone-chip zone-super-puff" id="hud-zone-chip">Super-Puff</span>
+        </div>
+        <div class="density-hero">
+          <span class="density-value" id="hud-density">0.03</span>
+          <span class="density-unit">g/cm³ bulk density</span>
+        </div>
+        <div class="density-compare" id="hud-density-compare">Lighter than Cotton Candy (0.05 g/cm³)!</div>
+        <div class="telemetry-grid">
+          <div class="mini-stat">
+            <div class="mini-stat-label">Radius</div>
+            <div class="mini-stat-val" id="hud-radius">7.1 R⊕</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Age</div>
+            <div class="mini-stat-val" id="hud-time">0 Myr</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Gas Shell</div>
+            <div class="mini-stat-val" id="hud-env">100%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel chart-panel mobile-collapsed" id="chart-panel">
+        <div class="chart-title-row">
+          <span class="chart-title">Fulton Radius Valley</span>
+          <span class="chart-hint">Tap to scrub Myr</span>
+        </div>
+        <canvas id="valley-chart-canvas" width="286" height="175"></canvas>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#ff9fd6"></span>Sub-Neptune</span>
+          <span><span class="legend-dot" style="background:#ffe08a"></span>Valley Gap</span>
+          <span><span class="legend-dot" style="background:#8ff5dc"></span>Super-Earth</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spectrometer Mini-Game Status Bar -->
+    <div class="glass-panel spectro-bar hidden" id="spectro-bar">
+      <span class="spectro-title">Spectrometer Mode: Drag or tap glowing gas packets!</span>
+      <div class="spectro-elements" id="spectro-elements">
+        <span class="elem-chip h2" data-elem="hydrogen">H₂ Hydrogen</span>
+        <span class="elem-chip he" data-elem="helium">He Helium</span>
+        <span class="elem-chip ch4" data-elem="methane_haze">CH₄ Haze</span>
+      </div>
+    </div>
+
+    <!-- Bottom Control Deck -->
+    <div class="glass-panel control-deck">
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="slider-uv">Stellar UV Output</label>
+          <span class="slider-val" id="val-uv">1.4× UV</span>
+        </div>
+        <input id="slider-uv" class="cosmos-slider uv-slider" type="range" min="0.2" max="3.0" step="0.1" value="1.4">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="slider-haze">Atmospheric Haze</label>
+          <span class="slider-val" id="val-haze">65%</span>
+        </div>
+        <input id="slider-haze" class="cosmos-slider haze-slider" type="range" min="0" max="100" step="5" value="65">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="slider-time">100 Myr Timeline</label>
+          <span class="slider-val" id="val-time">0.0 / 100 Myr</span>
+        </div>
+        <div class="timeline-row">
+          <button id="btn-play-pause" class="mini-ctrl-btn" type="button">▶ Play</button>
+          <button id="btn-rewind" class="mini-ctrl-btn secondary" type="button" title="Rewind to 0 Myr">↺ 0</button>
+          <input id="slider-time" class="cosmos-slider time-slider" type="range" min="0" max="100" step="0.5" value="0">
+        </div>
+      </div>
+
+      <button id="btn-spectro" class="spectro-cta" type="button">Scan Gas</button>
+    </div>
+  </div>
+
+  <!-- Interactive Onboarding Tutorial Banner -->
+  <div id="tutorial-banner" class="hidden">
+    <div class="tut-header">
+      <span class="tut-step-tag" id="tut-step-tag">Lab Step 1 of 4</span>
+      <button id="btn-tut-skip" class="mini-ctrl-btn secondary" type="button" style="min-height:30px;padding:3px 9px;font-size:12px;">Skip</button>
+    </div>
+    <p class="tut-body" id="tut-body"></p>
+    <div class="tut-actions">
+      <button id="btn-tut-next" class="mini-ctrl-btn" type="button">Next →</button>
+    </div>
+  </div>
+
+  <!-- Science Explanation & Field Guide Modal -->
+  <div id="science-modal" class="hidden">
+    <div class="modal-card" id="modal-card-content"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

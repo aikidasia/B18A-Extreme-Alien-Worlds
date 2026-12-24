@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Deep Time Thermostat — Habitable Zone &amp; Carbonate-Silicate Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(8, 16, 34, 0.84);
+      --bg-panel-solid: rgba(11, 21, 43, 0.96);
+      --border-soft: rgba(56, 189, 248, 0.28);
+      --border-strong: rgba(56, 189, 248, 0.55);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --amber: #fb923c;
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+      --gold: #fbbf24;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050b18;
+      color: var(--text-main);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Full-screen UI overlay container */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 14, 32, 0.35) 0%, rgba(4, 9, 22, 0.78) 100%);
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 28px 28px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.14);
+      text-align: center;
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      background: linear-gradient(120deg, #e0f2fe 0%, #67e8f9 50%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-subtitle {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 18px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .pillar-chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .pillar-chip strong {
+      display: block;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      color: #04101f;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.32);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: var(--cyan);
+    }
+
+    /* ================= TOP SCIENTIFIC HUD ================= */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .telemetry-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .metric-block {
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+    }
+
+    .metric-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .temp-block {
+      min-width: 170px;
+      padding-right: 10px;
+      border-right: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .temp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .temp-val-lg {
+      font-family: 'SpaceMono', monospace;
+      font-size: 19px;
+      color: #ffffff;
+    }
+
+    .temp-bar-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #38bdf8 0%,
+        #38bdf8 27%,
+        #10b981 27.5%,
+        #34d399 55%,
+        #fbbf24 72.5%,
+        #f97316 73%,
+        #ef4444 100%
+      );
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .temp-marker {
+      position: absolute;
+      top: -3px;
+      width: 6px;
+      height: 16px;
+      border-radius: 3px;
+      background: #ffffff;
+      border: 1.5px solid #0f172a;
+      transform: translateX(-50%);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      transition: left 0.08s linear;
+    }
+
+    .temp-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-habitable { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5); }
+    .status-cold-risk { background: rgba(56, 189, 248, 0.24); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.55); }
+    .status-snowball { background: rgba(14, 165, 233, 0.35); color: #e0f2fe; border: 1px solid #38bdf8; }
+    .status-hot-risk { background: rgba(245, 158, 11, 0.26); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.6); }
+    .status-greenhouse { background: rgba(239, 68, 68, 0.34); color: #fecaca; border: 1px solid #f87171; }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #e2e8f0;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 11px;
+      min-height: 38px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(15, 28, 56, 0.92);
+    }
+
+    .badge-count {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+
+    /* Mid-screen floating alerts, coach card, & right sparkline */
+    .mid-zone {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 6px 0;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .mid-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    /* Non-blocking interactive tutorial coach card */
+    #tutorial-coach {
+      pointer-events: auto;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      max-width: 330px;
+    }
+
+    #tutorial-coach .modal-badge {
+      margin-bottom: 5px;
+      font-size: 10px;
+    }
+
+    #tutorial-coach h2 {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      line-height: 1.2;
+      margin: 0 0 5px;
+      color: #f8fafc;
+    }
+
+    #tutorial-coach .coach-body {
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: #cbd5e1;
+      margin: 0 0 10px;
+    }
+
+    .coach-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .coach-btn-next {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #04101f;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      border: none;
+      border-radius: 9px;
+      padding: 7px 12px;
+      min-height: 34px;
+      cursor: pointer;
+    }
+
+    .coach-btn-skip {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 9px;
+      padding: 6px 10px;
+      min-height: 34px;
+      cursor: pointer;
+    }
+
+    .alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 300px;
+    }
+
+    #active-events-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .active-event-pill {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid var(--amber);
+      border-radius: 999px;
+      padding: 4px 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    #crisis-bar-wrap {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(248, 113, 113, 0.65);
+      border-radius: 10px;
+      padding: 6px 10px;
+      width: 240px;
+    }
+
+    #crisis-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      color: #fecaca;
+      margin-bottom: 4px;
+    }
+
+    .crisis-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    #crisis-bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* Sparkline History Panel */
+    .sparkline-panel {
+      pointer-events: auto;
+      width: 210px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .sparkline-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .sparkline-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+    }
+
+    .spark-legend {
+      display: flex;
+      gap: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .dot-temp { color: #34d399; }
+    .dot-co2 { color: #fbbf24; }
+
+    #sparkline-canvas {
+      width: 100%;
+      height: 76px;
+      display: block;
+      border-radius: 6px;
+      background: rgba(4, 10, 24, 0.72);
+    }
+
+    .exp-panel {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .exp-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .exp-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .exp-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .exp-btn:hover {
+      border-color: var(--amber);
+      background: rgba(51, 65, 85, 0.92);
+    }
+
+    /* ================= BOTTOM CONTROL DOCK ================= */
+    .bottom-dock {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .slider-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
+      padding: 7px 10px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .slider-title-volc {
+      font-family: 'ChakraPetch', sans-serif;
+      color: #fdba74;
+    }
+
+    .slider-title-weath {
+      font-family: 'ChakraPetch', sans-serif;
+      color: #67e8f9;
+    }
+
+    .slider-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    .slider-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    #slider-volcanic {
+      accent-color: #f97316;
+    }
+
+    #slider-weathering {
+      accent-color: #06b6d4;
+    }
+
+    .toggle-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: stretch;
+    }
+
+    .auto-toggle-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      padding: 9px 12px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.38);
+      background: rgba(30, 41, 59, 0.9);
+      color: #cbd5e1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .auto-toggle-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #a7f3d0;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.22);
+    }
+
+    /* Timeline & Speed Row */
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .time-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 34px;
+      cursor: pointer;
+    }
+
+    .time-btn.active {
+      background: rgba(56, 189, 248, 0.26);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    .scrubber-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .scrubber-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* ================= MODALS (TUTORIAL, EVENT, GLOSSARY, END) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      background: rgba(3, 8, 20, 0.68);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card h2 {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 22px;
+      margin: 0 0 6px;
+      color: #f8fafc;
+    }
+
+    .modal-sub {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      color: #fde68a;
+      margin: 0 0 12px;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 0 0 12px;
+    }
+
+    .callout-box {
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid var(--emerald);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .callout-box strong {
+      color: #6ee7b7;
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    .callout-tip {
+      border-left-color: var(--amber);
+    }
+
+    .callout-tip strong {
+      color: #fdba74;
+    }
+
+    .term-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .term-chip {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tut-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tut-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+    }
+
+    .tut-dot.active {
+      width: 22px;
+      border-radius: 999px;
+      background: var(--cyan);
+    }
+
+    /* Glossary Grid */
+    .glossary-modal-card {
+      max-width: 680px;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .glossary-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .glossary-card.unlocked {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .glossary-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .glossary-term {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+
+    .glossary-cat {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .cat-solar { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
+    .cat-atmosphere { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+    .cat-geology { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .cat-feedback { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+    .glossary-def {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 6px;
+    }
+
+    .glossary-analogy {
+      font-size: 12px;
+      line-height: 1.4;
+      color: #94a3b8;
+      margin: 0;
+    }
+
+    .end-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .end-stat-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .end-stat-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .end-stat-box strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      color: #67e8f9;
+    }
+
+    /* ================= RESPONSIVE MOBILE & COMPACT ================= */
+    @media (max-width: 1019px) {
+      .sparkline-panel {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .telemetry-strip {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .temp-block {
+        min-width: 138px;
+        padding-right: 6px;
+      }
+      .metric-block {
+        min-width: 62px;
+      }
+      .metric-val {
+        font-size: 13px;
+      }
+      .controls-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .bottom-dock {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      .step-btn {
+        width: 38px;
+        height: 38px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Phone landscape compact mode */
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-card h1 {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        font-size: 12.5px;
+        margin-bottom: 10px;
+      }
+      .title-pillars {
+        grid-template-columns: repeat(3, 1fr);
+        margin-bottom: 12px;
+      }
+      .pillar-chip {
+        padding: 6px;
+        font-size: 10.5px;
+      }
+      .telemetry-strip {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .era-metric-block {
+        display: none;
+      }
+      .bottom-dock {
+        padding: 5px 10px;
+        gap: 4px;
+      }
+      .controls-row {
+        grid-template-columns: 1fr 1fr auto;
+        gap: 6px;
+      }
+      .slider-card {
+        padding: 4px 8px;
+      }
+      #tutorial-coach {
+        padding: 6px 10px;
+        max-width: 420px;
+      }
+      #tutorial-coach .modal-badge {
+        display: none;
+      }
+      #tutorial-coach h2 {
+        font-size: 12.5px;
+        margin-bottom: 2px;
+      }
+      #tutorial-coach .coach-body {
+        font-size: 10.5px;
+        line-height: 1.25;
+        margin-bottom: 5px;
+      }
+      .coach-btn-next, .coach-btn-skip {
+        min-height: 26px;
+        padding: 3px 8px;
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-overlay">
+    <!-- TITLE OVERLAY -->
+    <div id="title-overlay">
+      <div class="title-card">
+        <div class="title-kicker">PLANETARY CLIMATE GEOCHEMIST SIMULATOR</div>
+        <h1>DEEP TIME THERMOSTAT</h1>
+        <p class="title-subtitle">
+          4.5 billion years ago, our young Sun was <strong>30% dimmer</strong>—yet Earth stayed wet!
+          Balance <strong>Volcanic CO₂</strong> and <strong>Silicate Rain Weathering</strong> across 5 billion years to keep oceans liquid (0°C–50°C).
+        </p>
+        <div class="title-pillars">
+          <div class="pillar-chip">
+            <strong style="color:#fde68a;">☀ 70% → 105% Sun</strong>
+            Track solar brightening over 5 billion years
+          </div>
+          <div class="pillar-chip">
+            <strong style="color:#fdba74;">🌋 Volcanic CO₂</strong>
+            Warms Earth with a greenhouse blanket
+          </div>
+          <div class="pillar-chip">
+            <strong style="color:#67e8f9;">🌧 Rain Weathering</strong>
+            Washes CO₂ into rocks to cool Earth
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-sim" class="btn-primary" disabled>Start Guided Mission</button>
+          <button id="btn-start-skip" class="btn-secondary" disabled>Jump Straight In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAMEPLAY HUD LAYER -->
+    <div id="hud-layer" class="hidden">
+      <!-- Top Telemetry Bar -->
+      <div class="top-bar">
+        <div class="telemetry-strip">
+          <div class="metric-block temp-block">
+            <div class="temp-head">
+              <span id="temp-value" class="temp-val-lg">16.2°C</span>
+              <span id="status-badge" class="status-pill status-habitable">HABITABLE OCEANS</span>
+            </div>
+            <div class="temp-bar-track">
+              <div id="temp-marker" class="temp-marker" style="left:42%;"></div>
+            </div>
+            <div class="temp-ticks">
+              <span>-30°</span>
+              <span style="color:#6ee7b7;">0°C</span>
+              <span style="color:#fde68a;">50°C</span>
+              <span>80°</span>
+            </div>
+          </div>
+
+          <div class="metric-block">
+            <span class="metric-label">Solar Output</span>
+            <span id="sun-pct" class="metric-val" style="color:#fde68a;">70%</span>
+          </div>
+
+          <div class="metric-block">
+            <span class="metric-label">Atm. CO₂</span>
+            <span id="co2-readout" class="metric-val" style="color:#fdba74;">100k ppm (360×)</span>
+          </div>
+
+          <div class="metric-block">
+            <span class="metric-label">Deep Time</span>
+            <span id="age-readout" class="metric-val" style="color:#7dd3fc;">4.50 Ga Ago</span>
+          </div>
+
+          <div class="metric-block era-metric-block">
+            <span class="metric-label">Era</span>
+            <span id="era-readout" class="metric-val" style="font-size:12px;color:#cbd5e1;">Hadean</span>
+          </div>
+
+          <div class="metric-block">
+            <span class="metric-label">Score</span>
+            <span id="score-readout" class="metric-val" style="color:#6ee7b7;">0</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-glossary" class="hud-btn">
+            📖 Field Guide <span id="glossary-count" class="badge-count">2/11</span>
+          </button>
+          <button id="btn-mute" class="hud-btn">🔊 Audio</button>
+          <button id="btn-reset" class="hud-btn">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- Mid Zone: Coach & Alerts on Left, Sparkline + Experiments on Right -->
+      <div class="mid-zone">
+        <div class="mid-left-col">
+          <!-- NON-BLOCKING INTERACTIVE TUTORIAL COACH -->
+          <div id="tutorial-coach" class="hidden">
+            <div id="tut-badge" class="modal-badge">STEP 1 OF 4</div>
+            <h2 id="tut-title">Welcome</h2>
+            <p id="tut-body" class="coach-body"></p>
+            <div class="coach-footer">
+              <div id="tut-dots" class="tut-dots"></div>
+              <div style="display:flex;gap:6px;">
+                <button id="btn-tut-skip" class="coach-btn-skip">Skip</button>
+                <button id="btn-tut-next" class="coach-btn-next">Next →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-stack">
+            <div id="active-events-bar" class="hidden"></div>
+            <div id="crisis-bar-wrap" class="hidden">
+              <div id="crisis-label">WARNING</div>
+              <div class="crisis-track">
+                <div id="crisis-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sparkline-panel">
+          <div class="sparkline-head">
+            <span class="sparkline-title">DEEP TIME GRAPH</span>
+            <div class="spark-legend">
+              <span class="dot-temp">● Temp</span>
+              <span class="dot-co2">● CO₂</span>
+            </div>
+          </div>
+          <canvas id="sparkline-canvas" width="190" height="76"></canvas>
+          <div class="exp-panel">
+            <div class="exp-title">Test Geological Events</div>
+            <div class="exp-grid">
+              <button class="exp-btn" data-exp="supervolcano">🌋 Trigger Supervolcano</button>
+              <button class="exp-btn" data-exp="uplift">⛰ Mountain Uplift</button>
+              <button class="exp-btn" data-exp="asteroid">☄ Asteroid Dust Chill</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Control Dock -->
+      <div class="bottom-dock">
+        <div class="controls-row">
+          <div class="slider-card">
+            <div class="slider-head">
+              <span class="slider-title-volc">🌋 Plate Tectonics / Volcanic CO₂</span>
+              <span id="val-volcanic" class="slider-val">1.00×</span>
+            </div>
+            <div class="slider-input-wrap">
+              <button id="btn-volc-minus" class="step-btn" aria-label="Decrease volcanic CO2">−</button>
+              <input id="slider-volcanic" type="range" min="0.2" max="2.5" step="0.05" value="1.0">
+              <button id="btn-volc-plus" class="step-btn" aria-label="Increase volcanic CO2">+</button>
+            </div>
+          </div>
+
+          <div class="slider-card">
+            <div class="slider-head">
+              <span class="slider-title-weath">🌧 Continental Weathering / Rain</span>
+              <span id="val-weathering" class="slider-val">1.00×</span>
+            </div>
+            <div class="slider-input-wrap">
+              <button id="btn-weath-minus" class="step-btn" aria-label="Decrease weathering">−</button>
+              <input id="slider-weathering" type="range" min="0.4" max="2.2" step="0.05" value="1.0">
+              <button id="btn-weath-plus" class="step-btn" aria-label="Increase weathering">+</button>
+            </div>
+          </div>
+
+          <div class="toggle-col">
+            <button id="btn-auto-feedback" class="auto-toggle-btn active">Auto-Feedback: ON</button>
+          </div>
+        </div>
+
+        <div class="timeline-row">
+          <div class="speed-group">
+            <button id="btn-pause" class="time-btn">⏸ Pause</button>
+            <button class="time-btn speed-btn active" data-speed="1">1×</button>
+            <button class="time-btn speed-btn" data-speed="2">2×</button>
+            <button class="time-btn speed-btn" data-speed="5">5×</button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <input id="time-scrubber" type="range" min="0" max="5" step="0.02" value="0">
+            <div class="scrubber-labels">
+              <span>4.5 Ga (Faint Sun)</span>
+              <span>2.2 Ga (Ice Shock)</span>
+              <span>0.0 Ga (Today)</span>
+              <span>+0.5 Ga</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ERA / GEOLOGICAL EVENT EXPLANATION POPUP -->
+    <div id="event-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div id="event-era-badge" class="modal-badge">ERA</div>
+        <h2 id="event-title">Event Title</h2>
+        <p id="event-subtitle" class="modal-sub"></p>
+        <p id="event-summary" class="modal-body"></p>
+        <div class="callout-box">
+          <strong>Real-World Science: </strong><span id="event-realworld"></span>
+        </div>
+        <div class="callout-box callout-tip">
+          <strong>Geochemist Tip: </strong><span id="event-tip"></span>
+        </div>
+        <div id="event-terms-wrap" class="term-chips-row"></div>
+        <div class="modal-footer" style="justify-content:flex-end;">
+          <button id="btn-event-close" class="btn-primary">Got It — Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIELD GUIDE / GLOSSARY MODAL -->
+    <div id="glossary-modal" class="modal-backdrop hidden">
+      <div class="modal-card glossary-modal-card">
+        <div class="modal-badge">K–12 GEOCHEMIST FIELD GUIDE</div>
+        <h2>Carbonate-Silicate Thermostat Glossary</h2>
+        <p class="modal-body" style="margin-bottom:6px;">
+          Plain-language definitions and everyday analogies for every planetary climate concept in this simulation.
+        </p>
+        <div id="glossary-list" class="glossary-grid"></div>
+        <div class="modal-footer" style="justify-content:flex-end;">
+          <button id="btn-glossary-close" class="btn-primary">Back to Simulator</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRISIS / MISSION COMPLETE MODAL -->
+    <div id="end-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div id="end-badge" class="modal-badge">MISSION REPORT</div>
+        <h2 id="end-title">Report</h2>
+        <p id="end-desc" class="modal-body"></p>
+        <div class="end-stats-grid">
+          <div class="end-stat-box"><span>Habitable Score</span><strong id="end-stat-score">0</strong></div>
+          <div class="end-stat-box"><span>Time in 0°C–50°C</span><strong id="end-stat-hab">100%</strong></div>
+          <div class="end-stat-box"><span>Average Surface Temp</span><strong id="end-stat-temp">15.0°C</strong></div>
+          <div class="end-stat-box"><span>Field Guide Terms</span><strong id="end-stat-terms">11/11</strong></div>
+        </div>
+        <div class="modal-footer" style="justify-content:flex-end;">
+          <button id="btn-end-recover" class="btn-secondary hidden">Stabilize &amp; Continue</button>
+          <button id="btn-end-restart" class="btn-primary">Play Again (4.5 Ga)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Nebula Ratio Forge — Cosmochemistry Planet Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070b17;
+      color: #eef5ff;
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE SCREEN OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 45%, rgba(10, 16, 36, 0.35), rgba(6, 9, 20, 0.86) 80%);
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      background: linear-gradient(160deg, rgba(13, 22, 46, 0.92), rgba(8, 13, 28, 0.95));
+      border: 1.5px solid rgba(114, 239, 221, 0.42);
+      border-radius: 20px;
+      padding: 22px 26px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-emblem-wrap {
+      width: 132px;
+      height: 132px;
+      margin: -6px auto 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      filter: drop-shadow(0 0 18px rgba(114, 239, 221, 0.35));
+    }
+
+    .title-emblem-wrap img {
+      width: 148px;
+      height: 148px;
+      object-fit: contain;
+      object-position: bottom center;
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #72efdd;
+      margin-bottom: 6px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #ffbe76 0%, #fff6e5 48%, #72efdd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cfe0f5;
+      max-width: 430px;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-pills span {
+      font-size: 12.5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e4f0ff;
+    }
+
+    .primary-cta {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      min-height: 48px;
+      padding: 12px 34px;
+      border-radius: 12px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      color: #071222;
+      background: linear-gradient(135deg, #ffd166 0%, #72efdd 100%);
+      box-shadow: 0 8px 24px rgba(114, 239, 221, 0.32);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .primary-cta:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(114, 239, 221, 0.45);
+    }
+
+    .primary-cta:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* ================= GAMEPLAY HUD OVERLAY ================= */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    /* Top Mission & Tools Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .mission-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(10, 17, 36, 0.86);
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      border-radius: 12px;
+      padding: 7px 12px;
+      max-width: 560px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    .mission-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(255, 209, 102, 0.18);
+      color: #ffd166;
+      white-space: nowrap;
+    }
+
+    .mission-text {
+      min-width: 0;
+    }
+
+    .mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .mission-goal {
+      font-size: 12px;
+      color: #b7d0ec;
+      line-height: 1.2;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .score-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(12, 22, 46, 0.88);
+      border: 1px solid rgba(114, 239, 221, 0.4);
+      color: #72efdd;
+    }
+
+    .hud-btn {
+      appearance: none;
+      cursor: pointer;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e9f4ff;
+      background: rgba(14, 24, 52, 0.88);
+      border: 1px solid rgba(130, 170, 225, 0.35);
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .hud-btn:hover {
+      background: rgba(26, 44, 88, 0.95);
+      border-color: #72efdd;
+    }
+
+    .hud-btn.locked {
+      opacity: 0.62;
+      color: #9bb1cc;
+    }
+
+    /* Main Workspace Grid: Left open planet stage + Right Lab Mixer Console */
+    .main-grid {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .planet-stage-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 4px;
+      pointer-events: none;
+    }
+
+    .layer-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(9, 15, 34, 0.84);
+      border: 1px solid rgba(140, 180, 235, 0.3);
+      border-radius: 12px;
+      padding: 5px 7px;
+      backdrop-filter: blur(6px);
+    }
+
+    .layer-bar-label {
+      font-size: 12px;
+      color: #9ab5d6;
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+
+    .layer-pill {
+      appearance: none;
+      cursor: pointer;
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #dceaff;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.12s;
+    }
+
+    .layer-pill.active {
+      background: rgba(255, 233, 133, 0.2);
+      border-color: #ffe985;
+      color: #ffe985;
+    }
+
+    /* Right Lab Mixer Console */
+    .mixer-panel {
+      pointer-events: auto;
+      width: 360px;
+      max-width: 42vw;
+      background: linear-gradient(180deg, rgba(11, 18, 40, 0.90), rgba(8, 13, 28, 0.94));
+      border: 1.5px solid rgba(114, 239, 221, 0.32);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .planet-header {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 7px;
+    }
+
+    .planet-class-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #planet-class-name {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .diamond-pill {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(114, 239, 221, 0.14);
+      border: 1px solid rgba(114, 239, 221, 0.45);
+      color: #9ef6ff;
+    }
+
+    .diamond-pill.silicate {
+      background: rgba(242, 158, 92, 0.15);
+      border-color: rgba(242, 158, 92, 0.45);
+      color: #ffd09b;
+    }
+
+    #planet-class-tagline {
+      margin: 3px 0 0;
+      font-size: 12px;
+      line-height: 1.3;
+      color: #bed3ec;
+    }
+
+    /* Ratio Slider Control Boxes */
+    .control-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 7px 10px;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e6f1ff;
+    }
+
+    .control-readout {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mono-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .ratio-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .ratio-chip.silicate { background: rgba(224, 138, 88, 0.22); color: #ffb98a; }
+    .ratio-chip.transition { background: rgba(255, 209, 102, 0.22); color: #ffe07d; }
+    .ratio-chip.carbon { background: rgba(114, 239, 221, 0.22); color: #8af7ff; }
+    .ratio-chip.olivine { background: rgba(100, 196, 122, 0.22); color: #8ef0a2; }
+    .ratio-chip.pyroxene { background: rgba(217, 123, 74, 0.22); color: #ffb38a; }
+    .ratio-chip.balanced { background: rgba(140, 175, 230, 0.2); color: #c7ddff; }
+
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      appearance: none;
+      outline: none;
+      cursor: pointer;
+      margin: 5px 0 3px;
+    }
+
+    #slider-co {
+      background: linear-gradient(90deg, #c85a3a 0%, #e08a58 42%, #ffd166 56%, #2ec4b6 70%, #8ef0ff 100%);
+    }
+
+    #slider-mgsi {
+      background: linear-gradient(90deg, #d97b4a 0%, #c9a76a 45%, #5fa66e 100%);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0d1a38;
+      box-shadow: 0 0 10px rgba(114, 239, 221, 0.65);
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #9cb4d4;
+    }
+
+    .slider-ticks .tick-threshold {
+      color: #ffd166;
+      font-weight: 700;
+    }
+
+    /* Zone Toggle */
+    .zone-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .zone-btn {
+      appearance: none;
+      cursor: pointer;
+      min-height: 34px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #c7d9f0;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .zone-btn.active {
+      background: rgba(114, 239, 221, 0.18);
+      border-color: #72efdd;
+      color: #ffffff;
+    }
+
+    /* Mineral chips */
+    .mineral-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .mineral-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6e6fa;
+    }
+
+    .mineral-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .mineral-pct {
+      margin-left: auto;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #9fc4eb;
+    }
+
+    /* Synthesize CTA */
+    #btn-synthesize {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 14px;
+      font-size: 16px;
+      border-radius: 11px;
+    }
+
+    /* Layer Inspector Card */
+    .layer-card {
+      background: rgba(16, 28, 56, 0.72);
+      border: 1px solid rgba(255, 233, 133, 0.32);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.32;
+    }
+
+    .layer-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    #layer-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #ffe985;
+    }
+
+    #layer-formula {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #ffe985;
+      white-space: nowrap;
+    }
+
+    .layer-card p {
+      margin: 3px 0;
+      color: #d7e7fb;
+    }
+
+    .layer-card .layer-why {
+      color: #a9c8ea;
+    }
+
+    .layer-card .layer-fact {
+      color: #8ee8d8;
+      font-size: 11.5px;
+    }
+
+    /* Spotlight Tutorial Card */
+    #tutorial-card {
+      position: fixed;
+      left: 20px;
+      bottom: 72px;
+      z-index: 30;
+      width: min(360px, 90vw);
+      background: linear-gradient(155deg, rgba(16, 28, 58, 0.96), rgba(9, 16, 36, 0.98));
+      border: 2px solid #ffd166;
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+    }
+
+    .tut-step-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #ffd166;
+      margin-bottom: 4px;
+    }
+
+    #tut-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: #ffffff;
+    }
+
+    #tut-body {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #d2e4fa;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tut-highlight {
+      box-shadow: 0 0 0 2.5px #ffd166, 0 0 22px rgba(255, 209, 102, 0.55) !important;
+      position: relative;
+      z-index: 25;
+    }
+
+    /* Concept Discovery & Tools Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 9, 20, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #101d3c, #0a1226);
+      border: 1.5px solid rgba(114, 239, 221, 0.5);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      color: #72efdd;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      color: #ffffff;
+    }
+
+    .concept-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #dcebff;
+    }
+
+    .concept-box strong {
+      color: #ffd166;
+    }
+
+    .modal-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .tool-intro {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #c8def5;
+    }
+
+    .spectrum-wrap canvas,
+    .phase-wrap canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: block;
+    }
+
+    .phase-wrap canvas {
+      cursor: crosshair;
+    }
+
+    .spectrum-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: #9db7d8;
+      margin: 5px 0 12px;
+    }
+
+    .star-preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .star-preset-btn {
+      appearance: none;
+      cursor: pointer;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(114, 239, 221, 0.3);
+      background: rgba(255, 255, 255, 0.05);
+      color: #eef5ff;
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    .star-preset-btn:hover {
+      background: rgba(114, 239, 221, 0.14);
+      border-color: #72efdd;
+    }
+
+    .star-preset-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .star-preset-top span {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #ffd166;
+    }
+
+    .star-preset-note {
+      font-size: 11.5px;
+      color: #b7d0ec;
+      line-height: 1.3;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(114, 239, 221, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item.locked {
+      opacity: 0.6;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .glossary-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: #72efdd;
+    }
+
+    .glossary-item h4 {
+      margin: 2px 0 4px;
+      font-size: 15px;
+    }
+
+    .glossary-item p {
+      margin: 3px 0;
+      font-size: 13px;
+      color: #d2e4fa;
+    }
+
+    .glossary-analogy {
+      color: #ffd166 !important;
+    }
+
+    /* Toast Notification */
+    #lab-toast {
+      position: fixed;
+      top: 66px;
+      left: calc((100vw - 380px) / 2);
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(12, 22, 46, 0.95);
+      border: 1.5px solid #72efdd;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      max-width: min(500px, calc(100vw - 410px));
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    #lab-toast.success {
+      border-color: #ffd166;
+      color: #ffe985;
+    }
+
+    /* ================= RESPONSIVE MOBILE PORTRAIT (390x844) ================= */
+    @media (max-aspect-ratio: 95/100) {
+      .top-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .mission-strip {
+        width: 100%;
+        padding: 6px 10px;
+      }
+      .top-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .hud-btn {
+        min-height: 40px;
+        font-size: 13px;
+        padding: 6px 8px;
+      }
+      .main-grid {
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .planet-stage-col {
+        flex: 0 0 42dvh;
+        justify-content: flex-end;
+      }
+      .layer-bar-label {
+        display: none;
+      }
+      .layer-pill {
+        min-height: 40px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .mixer-panel {
+        width: 100%;
+        max-width: 100%;
+        flex: 1;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      #tutorial-card {
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        width: auto;
+      }
+      .star-preset-grid {
+        grid-template-columns: 1fr;
+      }
+      #lab-toast {
+        left: 50%;
+        top: 112px;
+        max-width: 92vw;
+      }
+    }
+
+    /* ================= COMPACT LANDSCAPE MOBILE (844x390) ================= */
+    @media (max-height: 460px) and (min-aspect-ratio: 105/100) {
+      #title-overlay {
+        padding: 8px 14px;
+      }
+      .title-card {
+        width: min(560px, 94vw);
+        padding: 12px 20px 14px;
+        border-radius: 16px;
+      }
+      .title-emblem-wrap {
+        width: 72px;
+        height: 72px;
+        margin: -4px auto 4px;
+      }
+      .title-emblem-wrap img {
+        width: 82px;
+        height: 82px;
+      }
+      .title-kicker {
+        font-size: 10.5px;
+        margin-bottom: 3px;
+      }
+      .title-card h1 {
+        font-size: 24px;
+        margin-bottom: 5px;
+      }
+      .title-sub {
+        font-size: 12.5px;
+        line-height: 1.32;
+        margin-bottom: 10px;
+      }
+      .title-pills {
+        gap: 6px;
+        margin-bottom: 11px;
+      }
+      .title-pills span {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .primary-cta {
+        min-height: 40px;
+        padding: 8px 26px;
+        font-size: 16px;
+      }
+      #hud-root {
+        padding: 6px 10px;
+      }
+      .mission-strip {
+        padding: 4px 9px;
+      }
+      .mission-title {
+        font-size: 12.5px;
+      }
+      .mission-goal {
+        font-size: 11px;
+      }
+      .hud-btn, .score-pill {
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .mixer-panel {
+        width: 300px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      #planet-class-name {
+        font-size: 14.5px;
+      }
+      #planet-class-tagline, .layer-card .layer-fact {
+        display: none;
+      }
+      .layer-pill {
+        min-height: 32px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      #tutorial-card {
+        bottom: 52px;
+        left: 12px;
+        width: 310px;
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-emblem-wrap">
+        <img src="assets/sprites/lab_console_emblem.png" alt="Split Silicate Earth and Diamond Carbon Planet">
+      </div>
+      <div class="title-kicker">Cosmochemistry Planet Lab</div>
+      <h1>NEBULA RATIO FORGE</h1>
+      <p class="title-sub">
+        Tune a star's <strong>Carbon-to-Oxygen (C/O)</strong> and <strong>Magnesium-to-Silicon (Mg/Si)</strong> ratios to forge everything from quartz-and-ocean Silicate Earths to sparkling Diamond-Mantle Carbon Worlds!
+      </p>
+      <div class="title-pills">
+        <span>🪨 C/O &lt; 0.80: Silicate Earths</span>
+        <span>💎 C/O &gt; 0.80: Diamond Worlds</span>
+        <span>🔬 Interactive Geology Cutaway</span>
+      </div>
+      <button id="btn-start" class="primary-cta" disabled>Loading Observatory…</button>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud-root" class="hidden">
+    <header class="top-bar">
+      <div class="mission-strip" id="planet-stage-hint">
+        <span class="mission-badge" id="mission-badge">MISSION 1/5</span>
+        <div class="mission-text">
+          <div class="mission-title" id="mission-title">Forge a Silicate Earth</div>
+          <div class="mission-goal" id="mission-goal">C/O 0.45–0.65 · Mg/Si 0.95–1.20 · Habitable</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span class="score-pill" id="score-val">0 pts</span>
+        <button class="hud-btn locked" id="btn-tool-spectrum" title="Stellar Spectrum Analyzer">🔒 Spectrum</button>
+        <button class="hud-btn locked" id="btn-tool-phase" title="Mineral Phase Diagram">🔒 Phase Map</button>
+        <button class="hud-btn" id="btn-tool-glossary" title="Field Guide Glossary">📖 Guide</button>
+        <button class="hud-btn" id="btn-help" title="Replay Interactive Tutorial">?</button>
+        <button class="hud-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="planet-stage-col">
+        <div class="layer-bar" aria-label="Inspect planet layers">
+          <span class="layer-bar-label">Inspect Layer:</span>
+          <button class="layer-pill" data-layer="core">Core</button>
+          <button class="layer-pill active" data-layer="mantle">Mantle</button>
+          <button class="layer-pill" data-layer="crust">Crust</button>
+          <button class="layer-pill" data-layer="surface">Surface</button>
+        </div>
+      </div>
+
+      <aside class="mixer-panel" aria-label="Nebula Ratio Mixer">
+        <div class="planet-header">
+          <div class="planet-class-row">
+            <h2 id="planet-class-name">Silicate Earth</h2>
+            <span class="diamond-pill silicate" id="diamond-stat">🪨 Quartz Crust: ~42% SiO₂</span>
+          </div>
+          <p id="planet-class-tagline">Balanced like our Solar System—oxygen bonds with silicon to build quartz rock and blue oceans.</p>
+        </div>
+
+        <div class="control-box" id="co-control-box">
+          <div class="control-top">
+            <span class="control-label">C/O Ratio <small>(Carbon / Oxygen)</small></span>
+            <div class="control-readout">
+              <span class="mono-val" id="val-co">0.55</span>
+              <span class="ratio-chip silicate" id="tag-co">Solar Silicate</span>
+            </div>
+          </div>
+          <input id="slider-co" type="range" min="0.30" max="1.20" step="0.01" value="0.55" aria-label="Carbon to Oxygen Ratio">
+          <div class="slider-ticks">
+            <span>0.30 O-Rich</span>
+            <span>☀ 0.55 Sun</span>
+            <span class="tick-threshold">▲ 0.80 Carbon</span>
+            <span>1.20</span>
+          </div>
+        </div>
+
+        <div class="control-box" id="mgsi-control-box">
+          <div class="control-top">
+            <span class="control-label">Mg/Si Ratio <small>(Magnesium / Silicon)</small></span>
+            <div class="control-readout">
+              <span class="mono-val" id="val-mgsi">1.05</span>
+              <span class="ratio-chip balanced" id="tag-mgsi">Balanced Mantle</span>
+            </div>
+          </div>
+          <input id="slider-mgsi" type="range" min="0.60" max="1.60" step="0.02" value="1.05" aria-label="Magnesium to Silicon Ratio">
+          <div class="slider-ticks">
+            <span>0.60 Pyroxene</span>
+            <span>☀ 1.05 Earth</span>
+            <span>1.60 Olivine</span>
+          </div>
+          <div class="zone-row">
+            <button id="btn-zone-hab" class="zone-btn active" type="button">💧 Habitable (300 K)</button>
+            <button id="btn-zone-hot" class="zone-btn" type="button">🔥 Inner Hot (1200 K)</button>
+          </div>
+        </div>
+
+        <div class="mineral-bars" id="mineral-bars"></div>
+
+        <button id="btn-synthesize" class="primary-cta" type="button">✨ Synthesize Planet</button>
+
+        <div class="layer-card" id="layer-inspector">
+          <div class="layer-card-head">
+            <span id="layer-title">Planetary Mantle — Balanced Silicate</span>
+            <span id="layer-formula">Mg₂SiO₄</span>
+          </div>
+          <p id="layer-summary"></p>
+          <p class="layer-why"><strong>Why?</strong> <span id="layer-why"></span></p>
+          <p class="layer-fact"><strong>Real-World Fact:</strong> <span id="layer-fact"></span></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE TUTORIAL SPOTLIGHT CARD -->
+  <div id="tutorial-card" class="hidden" role="dialog" aria-label="Interactive Tutorial">
+    <div class="tut-step-badge" id="tut-step-badge">GUIDE 1 / 4</div>
+    <h3 id="tut-title">Welcome!</h3>
+    <p id="tut-body"></p>
+    <div class="tut-actions">
+      <button id="btn-tut-skip" class="hud-btn" type="button">Skip Tour</button>
+      <button id="btn-tut-next" class="primary-cta" style="min-height:38px; padding:7px 18px; font-size:14px;" type="button">Next →</button>
+    </div>
+  </div>
+
+  <!-- AUTO-TRIGGERED CONCEPT EXPLANATION DIALOGUE -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-label="Cosmochemistry Discovery">
+    <div class="modal-card">
+      <div class="modal-tag" id="concept-tag">DISCOVERY</div>
+      <h2 id="concept-title">Concept Title</h2>
+      <div class="concept-box">
+        <strong>In Plain Language:</strong> <span id="concept-def"></span>
+      </div>
+      <div class="concept-box">
+        <strong>How the Chemistry Works:</strong> <span id="concept-how"></span>
+      </div>
+      <div class="concept-box">
+        <strong>Everyday Analogy:</strong> <span id="concept-analogy"></span>
+      </div>
+      <button id="btn-concept-close" class="primary-cta" style="width:100%;" type="button">Got It! Keep Forging</button>
+    </div>
+  </div>
+
+  <!-- REAL-WORLD TOOLS & GLOSSARY MODAL -->
+  <div id="tool-modal" class="modal-backdrop hidden" role="dialog" aria-label="Cosmochemistry Tool">
+    <div class="modal-card">
+      <div class="modal-head-row">
+        <h2 id="tool-modal-title" style="margin:0;">Tool</h2>
+        <button id="btn-tool-close" class="hud-btn" type="button">✕ Close</button>
+      </div>
+      <div id="tool-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="lab-toast" class="hidden" role="status"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
