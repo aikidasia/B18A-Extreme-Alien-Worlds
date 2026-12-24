@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Alien Sky Simulator — Atmospheric Optics Studio</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Full-viewport live painterly planetary-horizon sky canvas -->
+    <canvas id="sky-canvas" aria-label="Alien Sky Panorama"></canvas>
+
+    <!-- Title Screen Overlay (over live animated sky) -->
+    <div id="title-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+      <div class="title-card">
+        <div class="title-badge">ATMOSPHERIC OPTICS STUDIO</div>
+        <h1 id="title-heading" class="title-heading">Alien Sky Simulator</h1>
+        <p class="title-subtitle">
+          Paint scientifically accurate daytime &amp; sunset skies across 10 alien worlds using starlight, Rayleigh scattering, and cosmic dust.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary btn-lg" type="button">Start Studio</button>
+          <button id="btn-start-sandbox" class="btn btn-secondary btn-lg" type="button">Sandbox Mode</button>
+        </div>
+        <div class="title-meta" id="title-progress-note">10 Worlds • Live Optics Oscilloscope • K–12 Field Guide</div>
+      </div>
+    </div>
+
+    <!-- Main In-Game HUD (pointer-events: none wrapper) -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <div class="hud-top-left">
+          <button id="btn-world-picker" class="hud-pill world-pill" type="button" aria-label="Select Alien World">
+            <span id="world-index-badge" class="pill-num">01</span>
+            <span class="world-pill-text">
+              <strong id="hud-world-name">Earth</strong>
+              <small id="hud-world-sub">Nitrogen-Oxygen • G-Star</small>
+            </span>
+            <span class="pill-chevron">▾</span>
+          </button>
+
+          <div class="mode-switch" role="group" aria-label="Studio Mode">
+            <button id="btn-mode-challenge" class="mode-btn active" type="button">Challenge</button>
+            <button id="btn-mode-sandbox" class="mode-btn" type="button">Sandbox</button>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="hud-pill stats-pill" title="Completed Worlds and Stars">
+            <span id="hud-worlds-cleared">0/10</span>
+            <span class="sep">•</span>
+            <span id="hud-stars-count" class="star-accent">★ 0</span>
+          </div>
+          <button id="btn-field-guide" class="hud-icon-btn" type="button" title="Field Guide &amp; Glossary">
+            <span class="btn-glyph">📖</span>
+            <span class="btn-label">Guide</span>
+          </button>
+          <button id="btn-tutorial" class="hud-icon-btn" type="button" title="Replay Tutorial">
+            <span class="btn-glyph">?</span>
+            <span class="btn-label">Tour</span>
+          </button>
+          <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+            <span id="mute-glyph" class="btn-glyph">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Challenge Match Panel (floating upper-right) -->
+      <aside id="challenge-panel" class="challenge-panel">
+        <div class="challenge-header">
+          <div>
+            <div class="challenge-kicker">SKY ACCURACY</div>
+            <div id="match-percent" class="match-percent">0%</div>
+          </div>
+          <div class="swatch-compare" title="Target Day/Sunset vs Your Live Sky">
+            <div class="swatch-col">
+              <span class="swatch-lbl">Target</span>
+              <div class="swatch-pair">
+                <span id="swatch-target-day" class="swatch-chip" title="Target Daytime"></span>
+                <span id="swatch-target-sunset" class="swatch-chip" title="Target Sunset"></span>
+              </div>
+            </div>
+            <div class="swatch-col">
+              <span class="swatch-lbl">Yours</span>
+              <div class="swatch-pair">
+                <span id="swatch-live-day" class="swatch-chip" title="Your Daytime"></span>
+                <span id="swatch-live-sunset" class="swatch-chip" title="Your Sunset"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="match-bar-track">
+          <div id="match-bar-fill" class="match-bar-fill" style="width: 0%"></div>
+          <div class="match-threshold-mark" title="88% to Pass"></div>
+        </div>
+        <div id="challenge-hint" class="challenge-hint">Match the target atmosphere, then submit!</div>
+        <div class="challenge-actions">
+          <button id="btn-submit-sky" class="btn btn-primary btn-sm" type="button">Submit Sky</button>
+          <button id="btn-next-world" class="btn btn-secondary btn-sm hidden" type="button">Next World →</button>
+        </div>
+      </aside>
+
+      <!-- Interactive Tutorial Banner (non-blocking floating card) -->
+      <div id="tutorial-card" class="tutorial-card hidden" role="status" aria-live="polite">
+        <div class="tutorial-top">
+          <span id="tutorial-step-badge" class="tutorial-badge">STEP 1 / 5</span>
+          <button id="btn-tutorial-skip" class="tutorial-skip" type="button">Skip Tour</button>
+        </div>
+        <h3 id="tutorial-title" class="tutorial-title">Welcome to Alien Sky Studio</h3>
+        <p id="tutorial-body" class="tutorial-body"></p>
+        <div class="tutorial-footer">
+          <span id="tutorial-prompt" class="tutorial-prompt"></span>
+          <button id="btn-tutorial-next" class="btn btn-primary btn-sm" type="button">Next</button>
+        </div>
+      </div>
+
+      <!-- Bottom Studio Console Dock -->
+      <section id="studio-dock" class="studio-dock">
+        <button id="btn-dock-toggle" class="dock-collapse-btn" type="button" aria-label="Toggle Studio Controls">
+          <span id="dock-toggle-label">▾ Controls</span>
+        </button>
+
+        <div class="dock-grid">
+          <!-- Left: Live Optics Wave Oscilloscope -->
+          <div class="osc-panel">
+            <div class="osc-header">
+              <span class="osc-title">OPTICS WAVE OSCILLOSCOPE</span>
+              <span id="osc-peak-readout" class="osc-readout">Peak 502 nm</span>
+            </div>
+            <div class="osc-canvas-wrap">
+              <canvas id="osc-canvas" aria-label="Live Optics Wave Oscilloscope"></canvas>
+            </div>
+            <div class="osc-legend">
+              <span class="leg-item"><i class="dot dot-b"></i>450nm</span>
+              <span class="leg-item"><i class="dot dot-g"></i>550nm</span>
+              <span class="leg-item"><i class="dot dot-r"></i>650nm</span>
+              <span id="osc-airmass" class="leg-airmass">AM 1.2×</span>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Atmospheric Sliders -->
+          <div class="sliders-panel">
+            <!-- 1. Host-Star Blackbody Temperature -->
+            <div class="control-row" id="ctrl-star">
+              <div class="control-meta">
+                <label for="slider-temp" class="control-label">
+                  Host-Star Temperature
+                  <button class="info-dot" type="button" data-concept="blackbody" title="What is Blackbody Temperature?">?</button>
+                </label>
+                <span id="val-temp" class="control-value">5,778 K • G-Star</span>
+              </div>
+              <input id="slider-temp" class="studio-slider slider-temp" type="range" min="2800" max="11000" step="20" value="5778">
+            </div>
+
+            <!-- 2. Rayleigh Scattering -->
+            <div class="control-row" id="ctrl-rayleigh">
+              <div class="control-meta">
+                <label for="slider-rayleigh" class="control-label">
+                  Rayleigh Scattering (Gas)
+                  <button class="info-dot" type="button" data-concept="rayleigh" title="What is Rayleigh Scattering?">?</button>
+                </label>
+                <span id="val-rayleigh" class="control-value">62%</span>
+              </div>
+              <input id="slider-rayleigh" class="studio-slider slider-rayleigh" type="range" min="0" max="100" step="1" value="62">
+            </div>
+
+            <!-- 3. Suspended Aerosol / Dust Size & Haze -->
+            <div class="control-row" id="ctrl-aerosol">
+              <div class="control-meta">
+                <label for="slider-aerosol" class="control-label">
+                  Aerosols &amp; Dust Haze
+                  <button class="info-dot" type="button" data-concept="aerosol_mie" title="What is Mie / Aerosol Scattering?">?</button>
+                </label>
+                <span id="val-aerosol" class="control-value">14% • Clear Air</span>
+              </div>
+              <input id="slider-aerosol" class="studio-slider slider-aerosol" type="range" min="0" max="100" step="1" value="14">
+            </div>
+
+            <!-- 4. Solar Elevation / Daytime vs Sunset -->
+            <div class="control-row control-row-sun" id="ctrl-elevation">
+              <div class="control-meta">
+                <label for="slider-elevation" class="control-label">
+                  Solar Elevation
+                  <button class="info-dot" type="button" data-concept="path_length" title="Why do sunsets change color?">?</button>
+                </label>
+                <div class="sun-presets">
+                  <button id="btn-daytime" class="preset-btn active" type="button">☀ Daytime</button>
+                  <button id="btn-sunset" class="preset-btn" type="button">🌇 Sunset</button>
+                  <span id="val-elevation" class="control-value">55°</span>
+                </div>
+              </div>
+              <input id="slider-elevation" class="studio-slider slider-sun" type="range" min="1" max="80" step="1" value="55">
+            </div>
+
+            <!-- Sandbox-only Aerosol Particle Selector -->
+            <div id="sandbox-aerosol-row" class="sandbox-chips hidden">
+              <span class="sandbox-chips-label">Particle Type:</span>
+              <div id="aerosol-chip-list" class="chip-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- World Selector Modal -->
+    <div id="world-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="world-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">GALACTIC HORIZON CATALOG</div>
+            <h2 id="world-modal-title" class="modal-title">Select an Alien World</h2>
+          </div>
+          <button id="btn-close-worlds" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="world-grid" class="world-grid"></div>
+      </div>
+    </div>
+
+    <!-- Concept Explanation Popup / Field Guide Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <div id="concept-kicker" class="modal-kicker">NEW OPTICS CONCEPT</div>
+            <h2 id="concept-modal-title" class="modal-title">Rayleigh Scattering</h2>
+          </div>
+          <button id="btn-close-concept" class="modal-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="concept-tabs" class="concept-tabs hidden"></div>
+        <div id="concept-body" class="concept-body"></div>
+        <div class="modal-footer">
+          <button id="btn-concept-ok" class="btn btn-primary" type="button">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- World Completed / Celebration Modal -->
+    <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+      <div class="modal-card modal-result">
+        <div class="modal-kicker" id="result-kicker">SKY RENDER VERIFIED</div>
+        <h2 id="result-modal-title" class="modal-title">Earth Complete!</h2>
+        <div id="result-stars" class="result-stars">★★★</div>
+        <div id="result-score-line" class="result-score-line">98% Atmospheric Accuracy</div>
+        <p id="result-science" class="result-science"></p>
+        <div class="result-swatches">
+          <div class="result-swatch-box">
+            <div id="result-day-box" class="result-swatch-fill"></div>
+            <span>Daytime Sky</span>
+          </div>
+          <div class="result-swatch-box">
+            <div id="result-sunset-box" class="result-swatch-fill"></div>
+            <span>Sunset Sky</span>
+          </div>
+        </div>
+        <div class="modal-footer result-actions">
+          <button id="btn-result-stay" class="btn btn-secondary" type="button">Keep Painting</button>
+          <button id="btn-result-next" class="btn btn-primary" type="button">Next World →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

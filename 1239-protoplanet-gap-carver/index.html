@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Protoplanet Gap Carver — ALMA Millimeter-Wave Astronomy Sim</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="sim-canvas" aria-label="ALMA Protoplanetary Disk Simulation"></canvas>
+
+    <!-- Title Screen Overlay (over live animated HL Tauri disk) -->
+    <div id="title-overlay" class="overlay-screen" role="dialog" aria-label="Protoplanet Gap Carver Title">
+      <div class="title-card">
+        <div class="title-badge">ALMA BAND 6 • 1.3 mm INTERFEROMETER</div>
+        <h1 class="game-title">PROTOPLANET<br><span>GAP CARVER</span></h1>
+        <p class="title-subtitle">
+          Step into Chile's ALMA radio observatory. Drop growing baby planets into glowing cosmic dust disks to carve annular lanes, spark spiral density waves, and grow moon-disks.
+        </p>
+        <div class="title-stats" id="title-progress-summary"></div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary btn-large" type="button">Start Observation</button>
+          <button id="btn-title-missions" class="btn-secondary" type="button">Select Disk</button>
+        </div>
+        <div class="title-hint" id="title-control-hint">Click anywhere in the dust disk to place a protoplanet</div>
+      </div>
+    </div>
+
+    <!-- Main Gameplay HUD Overlay -->
+    <div id="hud-overlay" class="hud-root hidden">
+      <!-- Top Safe-Zone Bar -->
+      <header class="hud-top">
+        <div class="hud-mission-pill" id="hud-mission-pill">
+          <span class="mission-tag" id="hud-mission-tag">STARTER DISK</span>
+          <span class="mission-name" id="hud-mission-name">HL Tauri</span>
+        </div>
+
+        <div class="hud-metrics">
+          <div class="metric-chip" title="How closely your carved gaps match the ALMA radio telescope scan">
+            <span class="metric-label">ALMA MATCH</span>
+            <span class="metric-value amber" id="hud-match-val">0%</span>
+          </div>
+          <div class="metric-chip" title="Number of placed protoplanets">
+            <span class="metric-label">PLANETS</span>
+            <span class="metric-value cyan" id="hud-planets-val">0 / 3</span>
+          </div>
+          <div class="metric-chip hide-narrow" title="Published Research Paper milestones">
+            <span class="metric-label">PAPERS</span>
+            <span class="metric-value gold" id="hud-papers-val">0 / 5</span>
+          </div>
+        </div>
+
+        <nav class="hud-nav-buttons" aria-label="Observatory Tools">
+          <button id="btn-missions" class="btn-icon-text" type="button" title="Choose Disk Mission">Disks</button>
+          <button id="btn-quiz" class="btn-icon-text" type="button" title="Stellar Data Quiz">Quiz</button>
+          <button id="btn-papers" class="btn-icon-text" type="button" title="Research Papers">Papers</button>
+          <button id="btn-guide" class="btn-icon-text" type="button" title="Astronomy Field Guide">Guide</button>
+          <button id="btn-mute" class="btn-icon-text" type="button" aria-label="Toggle Audio" title="Toggle Audio">Audio: ON</button>
+        </nav>
+      </header>
+
+      <!-- Objective & Storm Status Banner Row (non-overlapping below top bar) -->
+      <div class="hud-banners">
+        <div class="objective-banner" id="hud-objective">
+          <span class="obj-dot"></span>
+          <span id="hud-objective-text">Carve 2 annular gaps to reach 80% ALMA Match</span>
+        </div>
+        <div class="storm-banner hidden" id="hud-storm-banner" role="status">
+          <span class="storm-icon">⚠</span>
+          <span id="hud-storm-text">DUST STORM DRIFT ACTIVE — Dust refilling lanes!</span>
+        </div>
+      </div>
+
+      <!-- Interactive Onboarding Step Card (anchored cleanly on left/top-left below banners) -->
+      <aside id="tutorial-card" class="tutorial-card hidden" aria-live="polite">
+        <div class="tutorial-header">
+          <span class="tutorial-step-badge" id="tutorial-step-badge">STEP 1 OF 4</span>
+          <button id="btn-tutorial-skip" class="btn-text-subtle" type="button">Skip Tour</button>
+        </div>
+        <h3 class="tutorial-title" id="tutorial-title">Welcome to ALMA!</h3>
+        <p class="tutorial-body" id="tutorial-body"></p>
+        <div class="tutorial-footer">
+          <button id="btn-tutorial-next" class="btn-primary btn-small" type="button">Next</button>
+        </div>
+      </aside>
+
+      <!-- Bottom Dock: Planet Inspector / Placement Controls + Radial Brightness Profile -->
+      <footer class="hud-bottom">
+        <div class="inspector-dock" id="inspector-dock">
+          <!-- Default mode when no planet selected -->
+          <div id="dock-idle" class="dock-row">
+            <div class="dock-prompt" id="dock-prompt-text">Click in the glowing disk to place a baby protoplanet</div>
+            <div class="dock-tools">
+              <button id="btn-overlay-toggle" class="btn-chip active" type="button" title="Toggle Cyan ALMA Target Overlay">ALMA Scan: ON</button>
+              <button id="btn-speed" class="btn-chip" type="button" title="Toggle Orbital Time Speed">1x Speed</button>
+              <button id="btn-clear-disk" class="btn-chip danger-subtle" type="button" title="Remove all protoplanets">Reset Disk</button>
+            </div>
+          </div>
+
+          <!-- Selected Protoplanet Controls -->
+          <div id="dock-selected" class="dock-row hidden">
+            <div class="planet-readout">
+              <span class="planet-name" id="sel-planet-name">Protoplanet b</span>
+              <span class="planet-stat" id="sel-planet-au">30.0 AU</span>
+              <span class="planet-stat cpd-stat" id="sel-planet-cpd">Moon-Disk: 0%</span>
+            </div>
+            <label class="mass-control" for="mass-slider">
+              <span class="mass-label">Mass: <strong id="sel-mass-val">1.5 M_J</strong></span>
+              <input id="mass-slider" type="range" min="0.2" max="10" step="0.1" value="1.5">
+            </label>
+            <div class="dock-tools">
+              <button id="btn-remove-planet" class="btn-chip danger" type="button">Remove</button>
+              <button id="btn-deselect-planet" class="btn-chip" type="button">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live ALMA Radial Brightness Profile Oscilloscope -->
+        <div class="profile-panel" id="profile-panel" title="Radial Brightness Profile: Amber = Your Disk, Cyan Dashed = Target ALMA Observation">
+          <div class="profile-header">
+            <span>ALMA RADIAL PROFILE</span>
+            <span class="profile-legend"><i class="leg-amber"></i>Disk <i class="leg-cyan"></i>Target</span>
+          </div>
+          <canvas id="profile-canvas" width="240" height="68"></canvas>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Concept Explanation / Discovery Pop-up Modal -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modal-card">
+        <div class="modal-header">
+          <span class="modal-tag" id="modal-tag">ASTRONOMY CONCEPT</span>
+          <button id="btn-modal-close" class="btn-icon modal-close" type="button" aria-label="Close">✕</button>
+        </div>
+        <h2 class="modal-title" id="modal-title">Annular Gaps</h2>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer" id="modal-footer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

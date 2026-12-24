@@ -1,0 +1,261 @@
+import type { ConceptDef, WorldDef } from './types';
+
+export const CONCEPTS: Record<string, ConceptDef> = {
+  rayleigh: {
+    id: 'rayleigh',
+    title: 'Rayleigh Scattering',
+    shortTag: 'Why Skies Turn Blue',
+    plainEnglish:
+      'Tiny gas molecules like nitrogen and oxygen bounce short blue light waves in every direction much more strongly than long red waves.',
+    howItWorks:
+      'Sunlight contains every rainbow color mixed together. Because blue waves are shorter and choppier (~450 nm), they collide with air molecules about 4 to 6 times more often than red waves (~650 nm), filling the daytime sky with blue light.',
+    realWorldExample:
+      'On Earth, our nitrogen-oxygen air scatters blue sunlight overhead while letting longer yellow and red rays shine straight down from the Sun.',
+  },
+  blackbody: {
+    id: 'blackbody',
+    title: 'Starlight & Blackbody Color',
+    shortTag: 'Stars Come in Colors',
+    plainEnglish:
+      'A star’s surface temperature sets its color — cooler stars glow warm red-orange, medium stars glow white, and super-hot stars blaze blue-white.',
+    howItWorks:
+      'Just like a metal poker heating up from glowing red to white-hot, stars emit light based on temperature (measured in Kelvin). Cool Red Dwarfs (~3,200 K) emit very little blue light, so even an Earth-like atmosphere around one looks warm copper-peach!',
+    realWorldExample:
+      'Our Sun is a 5,778 K G-star (white light). Proxima Centauri is a ~3,040 K Red Dwarf, while Rigel is a blistering 11,000+ K Blue Supergiant.',
+  },
+  aerosol_mie: {
+    id: 'aerosol_mie',
+    title: 'Dust, Haze & Mie Scattering',
+    shortTag: 'Particles Paint the Sky',
+    plainEnglish:
+      'Larger floating particles — like iron dust, volcanic ash, or thick clouds — scatter light differently than gas molecules, often turning skies butterscotch, orange, or smoky.',
+    howItWorks:
+      'When particles are roughly the size of light waves or bigger, Mie scattering takes over. On Mars, fine iron-oxide dust absorbs blue light across most of the sky (creating a butterscotch daytime), while forward-scattering blue light right around the setting Sun!',
+    realWorldExample:
+      'NASA’s Curiosity and Perseverance rovers captured real photographs of Mars’s butterscotch daytime sky and its eerie blue sunset halo.',
+  },
+  path_length: {
+    id: 'path_length',
+    title: 'Optical Path Length at Sunset',
+    shortTag: 'Why Sunsets Change Color',
+    plainEnglish:
+      'When the Sun sits low near the horizon, its light travels through much more atmosphere to reach your eyes, filtering out colors along the way.',
+    howItWorks:
+      'At noon, starlight takes a short vertical path (Airmass ~1×). At sunset, light slices sideways through 10× more air! On Earth, almost all blue light scatters away before reaching you, leaving rich crimson, orange, and gold.',
+    realWorldExample:
+      'Use the Daytime / Sunset toggle on every world — notice how Earth flips from blue to crimson-gold, while Mars flips from butterscotch to an eerie blue halo!',
+  },
+  tholin_haze: {
+    id: 'tholin_haze',
+    title: 'Organic Tholin Haze',
+    shortTag: 'Titan’s Orange Fog',
+    plainEnglish:
+      'Sunlight breaking apart methane and nitrogen high in a cold moon’s sky creates golden-orange organic smog called tholins.',
+    howItWorks:
+      'Tholin particles absorb blue and violet wavelengths completely while scattering rich tangerine and amber light. The haze is so thick that the Sun looks like a soft glowing smudge.',
+    realWorldExample:
+      'Saturn’s largest moon, Titan, is wrapped in a deep orange tholin haze that hides its liquid methane lakes from space.',
+  },
+  absorption: {
+    id: 'absorption',
+    title: 'Atmospheric Gas Absorption',
+    shortTag: 'Gases Act Like Color Filters',
+    plainEnglish:
+      'Some alien gases act like tinted sunglasses, soaking up specific colors of starlight and leaving exotic magenta, teal, or ochre skies behind.',
+    howItWorks:
+      'Methane gas strongly absorbs red light, leaving outer-system worlds glowing teal-emerald. On ultra-hot gas giants, glowing sodium vapor absorbs yellow-orange light, turning the sky deep indigo-magenta.',
+    realWorldExample:
+      'Astronomers use space telescopes to study which wavelengths an exoplanet’s atmosphere absorbs, revealing what its alien sky is made of!',
+  },
+};
+
+export const WORLDS: WorldDef[] = [
+  {
+    id: 'earth',
+    index: 0,
+    name: 'Earth',
+    subtitle: 'Nitrogen-Oxygen • G-Star',
+    starClass: '5,778 K G-Star',
+    atmosphereSummary: 'Balanced N₂/O₂ air, low dust',
+    terrainType: 'earth_coast',
+    aerosolType: 'clear',
+    target: { starTempK: 5780, rayleigh: 62, aerosol: 14 },
+    startParams: { starTempK: 4200, rayleigh: 28, aerosol: 36 },
+    unlockConceptId: 'rayleigh',
+    dayDescription: 'Crisp azure-blue daytime sky from strong Rayleigh scattering of white sunlight.',
+    sunsetDescription: 'Crimson-gold sunset as long-path air scatters away blue light near the horizon.',
+    realWorldFact:
+      'Earth’s atmosphere is 78% nitrogen and 21% oxygen — tiny molecules that scatter short blue waves (~450 nm) across the whole dome of the sky.',
+    hasWater: true,
+    hasMoons: true,
+    surfaceTint: [22, 36, 48],
+  },
+  {
+    id: 'mars',
+    index: 1,
+    name: 'Mars',
+    subtitle: 'Thin CO₂ + Iron Dust • G-Star',
+    starClass: '5,778 K G-Star',
+    atmosphereSummary: 'Very thin gas, heavy fine iron-oxide dust',
+    terrainType: 'mars_craters',
+    aerosolType: 'iron_dust',
+    target: { starTempK: 5780, rayleigh: 12, aerosol: 68 },
+    startParams: { starTempK: 5780, rayleigh: 55, aerosol: 15 },
+    unlockConceptId: 'aerosol_mie',
+    dayDescription: 'Warm butterscotch-tan daytime sky painted by suspended rust-colored iron dust.',
+    sunsetDescription: 'Eerie steel-blue sunset glow around the low Sun caused by forward Mie scattering.',
+    realWorldFact:
+      'Mars has less than 1% of Earth’s air pressure, so fine iron-oxide dust dominates its sky — reversing Earth’s pattern with a warm day and a blue sunset!',
+    surfaceTint: [72, 34, 24],
+  },
+  {
+    id: 'titan',
+    index: 2,
+    name: 'Titan',
+    subtitle: 'Thick N₂ + Orange Tholins • G-Star',
+    starClass: '5,778 K G-Star',
+    atmosphereSummary: 'Dense nitrogen + thick tangerine tholin smog',
+    terrainType: 'titan_lakes',
+    aerosolType: 'tholin_haze',
+    target: { starTempK: 5780, rayleigh: 78, aerosol: 90 },
+    startParams: { starTempK: 5780, rayleigh: 40, aerosol: 35 },
+    unlockConceptId: 'tholin_haze',
+    dayDescription: 'Deep tangerine-amber sky where thick organic haze diffuses the distant Sun.',
+    sunsetDescription: 'Smoldering burnt-orange twilight reflecting across calm liquid methane lakes.',
+    realWorldFact:
+      'Titan’s atmosphere is 1.5 times denser than Earth’s at the surface, wrapped in golden organic haze droplets that glow like endless autumn dusk.',
+    hasWater: true,
+    hasRings: true,
+    surfaceTint: [56, 30, 14],
+  },
+  {
+    id: 'red_dwarf_earth',
+    index: 3,
+    name: 'Red Dwarf Earth',
+    subtitle: 'N₂/O₂ Air • Cool M-Dwarf',
+    starClass: '3,200 K M-Dwarf',
+    atmosphereSummary: 'Earth-like air lit by cool red-orange starlight',
+    terrainType: 'red_dwarf_mesas',
+    aerosolType: 'clear',
+    target: { starTempK: 3200, rayleigh: 65, aerosol: 18 },
+    startParams: { starTempK: 6500, rayleigh: 65, aerosol: 18 },
+    unlockConceptId: 'blackbody',
+    dayDescription: 'Warm copper-peach sky — even Earth-like air cannot scatter blue light that the star barely emits!',
+    sunsetDescription: 'Deep scarlet and ember-gold horizon beneath a looming red sun.',
+    realWorldFact:
+      'Over 70% of stars in our Milky Way are cool Red Dwarfs (~3,000 K). Habitable planets around them enjoy cozy amber-peach skies and dark-leafed plants.',
+    hasMoons: true,
+    surfaceTint: [54, 28, 22],
+  },
+  {
+    id: 'venus',
+    index: 4,
+    name: 'Venus',
+    subtitle: 'Crushing CO₂ + Sulfuric Clouds',
+    starClass: '5,778 K G-Star',
+    atmosphereSummary: 'Extreme gas pressure + unbroken yellow cloud deck',
+    terrainType: 'venus_basalt',
+    aerosolType: 'sulfuric_cloud',
+    target: { starTempK: 5780, rayleigh: 95, aerosol: 94 },
+    startParams: { starTempK: 5780, rayleigh: 45, aerosol: 35 },
+    unlockConceptId: 'path_length',
+    dayDescription: 'Muted ochre and pale butter-yellow overcast where the Sun is a diffused bright patch.',
+    sunsetDescription: 'Heavy golden-bronze twilight under 90× Earth’s atmospheric pressure.',
+    realWorldFact:
+      'Soviet Venera landers photographed Venus’s basalt plains glowing under a thick yellow-ochre sky filtered through miles of sulfuric acid clouds.',
+    surfaceTint: [58, 42, 18],
+  },
+  {
+    id: 'kepler_oceanus',
+    index: 5,
+    name: 'Kepler-Oceanus',
+    subtitle: 'Deep-Ocean Exoplanet • F-Star',
+    starClass: '7,200 K F-Star',
+    atmosphereSummary: 'Rich humid atmosphere under a bright cool-white star',
+    terrainType: 'ocean_archipelago',
+    aerosolType: 'clear',
+    target: { starTempK: 7200, rayleigh: 74, aerosol: 20 },
+    startParams: { starTempK: 4800, rayleigh: 35, aerosol: 55 },
+    unlockConceptId: 'rayleigh',
+    dayDescription: 'Vivid cyan-cobalt sky beaming over an endless shimmering exoplanet ocean.',
+    sunsetDescription: 'Electric coral and rose-gold horizon mirrored on rolling waves.',
+    realWorldFact:
+      'Hotter F-type stars radiate abundant blue and violet light, supercharging Rayleigh scattering into dazzling tropical cyan-cobalt skies.',
+    hasWater: true,
+    surfaceTint: [14, 34, 52],
+  },
+  {
+    id: 'hot_jupiter',
+    index: 6,
+    name: 'Hot Jupiter',
+    subtitle: 'H₂/He + Sodium Haze • F-Star',
+    starClass: '6,400 K F-Star',
+    atmosphereSummary: 'Deep hydrogen-helium + sodium-silicate clouds',
+    terrainType: 'gas_giant_deck',
+    aerosolType: 'sodium_silicate',
+    target: { starTempK: 6400, rayleigh: 82, aerosol: 58 },
+    startParams: { starTempK: 4000, rayleigh: 30, aerosol: 20 },
+    unlockConceptId: 'absorption',
+    dayDescription: 'Deep indigo-magenta upper cloud deck where sodium vapor eats away yellow light.',
+    sunsetDescription: 'Violet-fuchsia twilight storm bands crackling over a bottomless gas horizon.',
+    realWorldFact:
+      'Close-orbiting Hot Jupiters have superheated silicate clouds and sodium gas that absorb yellow wavelengths, painting exotic purple-magenta skies.',
+    hasRings: true,
+    surfaceTint: [34, 18, 52],
+  },
+  {
+    id: 'blue_giant_world',
+    index: 7,
+    name: 'Blue Giant World',
+    subtitle: 'Glacial Peaks • Hot B-Star',
+    starClass: '10,200 K B-Giant',
+    atmosphereSummary: 'Crisp nitrogen air blasted by intense blue-white starlight',
+    terrainType: 'ice_spires',
+    aerosolType: 'clear',
+    target: { starTempK: 10200, rayleigh: 70, aerosol: 16 },
+    startParams: { starTempK: 5500, rayleigh: 40, aerosol: 45 },
+    unlockConceptId: 'blackbody',
+    dayDescription: 'Electric sapphire-violet sky blazing over crystalline glacial spires.',
+    sunsetDescription: 'Neon lavender-amber twilight with razor-sharp shadows on ice.',
+    realWorldFact:
+      'Hot B-type stars exceed 10,000 K and peak in ultraviolet-blue light, turning planetary skies electric sapphire with intense starlight.',
+    surfaceTint: [20, 32, 62],
+  },
+  {
+    id: 'methane_dwarf',
+    index: 8,
+    name: 'Methane-Ammonia Dwarf',
+    subtitle: 'Frozen Outer World • K-Star',
+    starClass: '4,800 K K-Star',
+    atmosphereSummary: 'Dense methane-ammonia ice haze that absorbs red light',
+    terrainType: 'methane_geysers',
+    aerosolType: 'methane_ice',
+    target: { starTempK: 4800, rayleigh: 68, aerosol: 74 },
+    startParams: { starTempK: 7500, rayleigh: 25, aerosol: 20 },
+    unlockConceptId: 'absorption',
+    dayDescription: 'Glowing teal-emerald sky as methane gas filters out incoming red wavelengths.',
+    sunsetDescription: 'Eerie jade-aqua horizon over frosted nitrogen plains and cryo-geysers.',
+    realWorldFact:
+      'Just like Uranus and Neptune look cyan-blue from space, methane-rich atmospheres swallow red light and leave dreamy teal-emerald skies.',
+    hasRings: true,
+    surfaceTint: [16, 44, 44],
+  },
+  {
+    id: 'volcanic_sulfur',
+    index: 9,
+    name: 'Volcanic Sulfur World',
+    subtitle: 'Active Ash & Sulfur • K-Star',
+    starClass: '4,200 K K-Star',
+    atmosphereSummary: 'Moderate volcanic gas + thick sulfur & ash plumes',
+    terrainType: 'volcanic_caldera',
+    aerosolType: 'volcanic_ash',
+    target: { starTempK: 4200, rayleigh: 42, aerosol: 84 },
+    startParams: { starTempK: 7000, rayleigh: 75, aerosol: 20 },
+    unlockConceptId: 'aerosol_mie',
+    dayDescription: 'Smoky amber-crimson sky choked with drifting volcanic sulfur and ash.',
+    sunsetDescription: 'Blood-orange twilight glowing above molten caldera fissures.',
+    realWorldFact:
+      'Volcanically active worlds like Jupiter’s moon Io or young rocky exoplanets loft sulfur aerosols that turn skies smoky amber and crimson.',
+    surfaceTint: [48, 20, 16],
+  },
+];

@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Super-Earth Escape Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #071120;
+      --bg-panel: rgba(10, 23, 42, 0.90);
+      --bg-panel-solid: #0b182d;
+      --border-cyan: rgba(56, 232, 255, 0.38);
+      --border-bright: rgba(56, 232, 255, 0.85);
+      --cyan: #38e8ff;
+      --cyan-soft: #9cecff;
+      --amber: #ffae38;
+      --danger: #ff4d6d;
+      --success: #36f59e;
+      --text-main: #eef7ff;
+      --text-dim: #8bb4d6;
+      --font-ui: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    /* Top Telemetry Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 48px; /* Clear top-left host Play button */
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .tele-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 6px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tele-chip:hover {
+      border-color: var(--border-bright);
+      background: rgba(16, 38, 68, 0.94);
+    }
+
+    .tele-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .tele-val.warn { color: var(--amber); }
+    .tele-val.danger { color: var(--danger); }
+    .tele-val.ok { color: var(--success); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 6px 10px;
+      min-height: 36px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(20, 48, 82, 0.95);
+      outline: none;
+    }
+
+    .icon-btn.highlight {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Main Workspace Grid: Canvas stage left, Control Deck right */
+    .workspace-row {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: stretch;
+      min-height: 0;
+      margin-top: 8px;
+      position: relative;
+      pointer-events: none;
+    }
+
+    /* Status / Flight Banner over Canvas */
+    .flight-banner {
+      position: absolute;
+      left: 12px;
+      top: 4px;
+      max-width: min(440px, calc(100% - 350px));
+      background: rgba(8, 20, 38, 0.90);
+      border: 1px solid var(--border-cyan);
+      border-left: 4px solid var(--cyan);
+      border-radius: 6px;
+      padding: 8px 12px;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .flight-banner.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+    }
+
+    .flight-banner.success { border-left-color: var(--success); border-color: rgba(54, 245, 158, 0.55); }
+    .flight-banner.danger { border-left-color: var(--danger); border-color: rgba(255, 77, 109, 0.55); }
+    .flight-banner.warn { border-left-color: var(--amber); border-color: rgba(255, 174, 56, 0.55); }
+
+    .flight-banner-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+    .flight-banner.success .flight-banner-title { color: var(--success); }
+    .flight-banner.danger .flight-banner-title { color: var(--danger); }
+    .flight-banner.warn .flight-banner-title { color: var(--amber); }
+
+    .flight-banner-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Control Deck */
+    .control-deck {
+      width: 316px;
+      max-width: 34vw;
+      min-width: 268px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+    }
+
+    .deck-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 2px;
+    }
+
+    .deck-section {
+      border-bottom: 1px solid rgba(56, 232, 255, 0.16);
+      padding-bottom: 8px;
+    }
+    .deck-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan-soft);
+    }
+
+    .term-help {
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(255, 174, 56, 0.12);
+      border: 1px solid rgba(255, 174, 56, 0.4);
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+
+    .preset-btn {
+      background: rgba(13, 32, 58, 0.85);
+      border: 1px solid rgba(56, 232, 255, 0.3);
+      color: var(--text-main);
+      border-radius: 5px;
+      padding: 5px 4px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover { border-color: var(--cyan); }
+    .preset-btn.active {
+      background: rgba(56, 232, 255, 0.22);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 8px rgba(56, 232, 255, 0.35);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 6px;
+    }
+    .slider-row:last-child { margin-bottom: 0; }
+
+    .slider-label-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .slider-label-line strong {
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 18px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Propulsion Selector */
+    .prop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .prop-btn {
+      background: rgba(13, 30, 54, 0.9);
+      border: 1px solid rgba(56, 232, 255, 0.3);
+      border-radius: 6px;
+      padding: 7px 8px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: all 0.15s ease;
+      font-family: var(--font-ui);
+    }
+    .prop-btn:hover { border-color: var(--cyan); background: rgba(20, 48, 84, 0.95); }
+    .prop-btn.active {
+      background: rgba(56, 232, 255, 0.2);
+      border-color: var(--cyan);
+      box-shadow: inset 0 0 0 1px var(--cyan), 0 0 10px rgba(56, 232, 255, 0.28);
+    }
+    .prop-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .prop-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--cyan-soft);
+    }
+
+    /* Visual Fuel Weight Gauge */
+    .fuel-gauge-box {
+      background: rgba(6, 16, 31, 0.85);
+      border: 1px solid rgba(56, 232, 255, 0.26);
+      border-radius: 6px;
+      padding: 8px 9px;
+    }
+
+    .fuel-stat-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+    .fuel-ratio {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .fuel-ratio.warn { color: var(--amber); }
+    .fuel-ratio.danger { color: var(--danger); }
+    .fuel-ratio.ok { color: var(--success); }
+
+    .fuel-bar-track {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 232, 255, 0.25);
+      margin-bottom: 5px;
+      position: relative;
+    }
+
+    .fuel-bar-fill {
+      height: 100%;
+      width: 20%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #36f59e, #38e8ff);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .fuel-bar-fill.warn { background: linear-gradient(90deg, #ffae38, #ff7b29); }
+    .fuel-bar-fill.danger { background: linear-gradient(90deg, #ff7b29, #ff2e5b); }
+
+    .fuel-analogy {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--text-main);
+    }
+    .fuel-analogy strong { color: var(--amber); }
+    .fuel-analogy.danger strong { color: var(--danger); }
+    .fuel-analogy.ok strong { color: var(--success); }
+
+    /* Launch Action Buttons */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.8fr;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #17a8c9, #24d5f5);
+      border: 1px solid #9df2ff;
+      color: #041322;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 6px;
+      padding: 10px 8px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(56, 232, 255, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: rgba(15, 34, 62, 0.95);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 6px;
+      padding: 8px 6px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { border-color: var(--cyan); background: rgba(22, 52, 92, 0.95); }
+
+    /* Title Overlay */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 42% 52%, rgba(8, 24, 48, 0.52), rgba(5, 13, 26, 0.84));
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+    .overlay-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(9, 22, 41, 0.92);
+      border: 2px solid var(--cyan);
+      border-radius: 12px;
+      padding: 26px 28px;
+      box-shadow: 0 0 36px rgba(56, 232, 255, 0.25), 0 16px 40px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      position: relative;
+    }
+
+    .blueprint-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--amber);
+      border: 1px solid rgba(255, 174, 56, 0.55);
+      background: rgba(255, 174, 56, 0.12);
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 4.5vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(56, 232, 255, 0.45);
+    }
+
+    .title-sub {
+      margin: 0 0 18px 0;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--cyan-soft);
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .hl-item {
+      background: rgba(14, 34, 62, 0.85);
+      border: 1px solid rgba(56, 232, 255, 0.26);
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--text-dim);
+    }
+    .hl-item strong {
+      display: block;
+      color: var(--cyan);
+      font-size: 12px;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .start-cta {
+      width: 100%;
+      max-width: 280px;
+      padding: 13px 24px;
+      font-size: 18px;
+    }
+
+    #ui-root.hud-hidden {
+      display: none;
+    }
+
+    /* Guided Tutorial & Concept Explanation Floating Blueprint Card (non-blocking) */
+    .wizard-dock {
+      position: fixed;
+      top: 66px;
+      left: 16px;
+      z-index: 25;
+      max-width: min(390px, calc(100vw - 360px));
+      width: 100%;
+      pointer-events: auto;
+    }
+    .wizard-dock.hidden {
+      display: none;
+    }
+
+    .wizard-dock .modal-card {
+      padding: 14px 16px;
+      background: rgba(9, 22, 41, 0.94);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(56, 232, 255, 0.22);
+    }
+
+    .wizard-dock .modal-title {
+      font-size: 18px;
+      margin: 0 0 6px 0;
+    }
+
+    .wizard-dock .modal-body {
+      font-size: 13px;
+      line-height: 1.44;
+      margin: 0 0 10px 0;
+    }
+
+    .wizard-dock .modal-callout {
+      font-size: 12px;
+      padding: 7px 9px;
+      margin-bottom: 11px;
+    }
+
+    /* Fullscreen Modal for Lab Guide / Glossary only */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 12, 24, 0.72);
+      pointer-events: auto;
+    }
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 490px;
+      width: 100%;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(56, 232, 255, 0.2);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px 0;
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+      margin: 0 0 14px 0;
+    }
+
+    .modal-callout {
+      background: rgba(56, 232, 255, 0.1);
+      border-left: 3px solid var(--cyan);
+      border-radius: 4px;
+      padding: 9px 11px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: var(--cyan-soft);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Milestones & Glossary Drawer Modal */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 52dvh;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .glossary-item {
+      background: rgba(14, 32, 58, 0.85);
+      border: 1px solid rgba(56, 232, 255, 0.24);
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
+    .glossary-item.done {
+      border-color: rgba(54, 245, 158, 0.55);
+      background: rgba(14, 46, 44, 0.72);
+    }
+    .glossary-term {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .glossary-item.done .glossary-term { color: var(--success); }
+    .glossary-def {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .deck-actions-sticky {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg-panel-solid);
+      padding-top: 7px;
+      margin-top: auto;
+      border-top: 1px solid rgba(56, 232, 255, 0.22);
+      border-bottom: none;
+      padding-bottom: 0;
+      z-index: 2;
+    }
+
+    /* Mobile Portrait & Narrow Viewports */
+    @media (max-width: 780px), (orientation: portrait) and (max-width: 900px) {
+      .top-bar {
+        gap: 5px;
+        padding-left: 44px;
+      }
+      .telemetry-strip {
+        gap: 4px;
+      }
+      .icon-btn {
+        padding: 4px 8px;
+        min-height: 32px;
+        font-size: 12px;
+      }
+
+      .workspace-row {
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+
+      .flight-banner {
+        left: 0;
+        right: 0;
+        max-width: 100%;
+        padding: 6px 10px;
+      }
+
+      .control-deck {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        max-height: 46dvh;
+        padding: 8px 10px 0 10px;
+        gap: 7px;
+      }
+      .deck-actions-sticky {
+        padding-bottom: 8px;
+      }
+
+      .title-highlights {
+        grid-template-columns: 1fr;
+      }
+
+      .wizard-dock {
+        top: 96px;
+        left: 10px;
+        right: 10px;
+        max-width: calc(100vw - 20px);
+        max-height: 36dvh;
+        overflow-y: auto;
+      }
+
+      .tele-chip {
+        padding: 3px 6px;
+      }
+      .tele-label { font-size: 9px; }
+      .tele-val { font-size: 11px; }
+    }
+
+    /* Mobile Landscape compact height */
+    @media (max-height: 460px) and (orientation: landscape) {
+      #ui-root { padding: 6px 8px; }
+      .top-bar { gap: 5px; }
+      .control-deck {
+        width: 280px;
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .wizard-dock {
+        top: 48px;
+        left: 10px;
+        max-width: min(330px, calc(100vw - 310px));
+        max-height: calc(100dvh - 58px);
+        overflow-y: auto;
+      }
+      .wizard-dock .modal-card { padding: 9px 11px; }
+      .wizard-dock .modal-title { font-size: 15px; }
+      .wizard-dock .modal-body { font-size: 12px; margin-bottom: 6px; }
+      .wizard-dock .modal-callout { display: none; }
+      .deck-section { padding-bottom: 5px; }
+      .prop-btn { padding: 4px 6px; }
+      .btn-primary, .btn-secondary { min-height: 36px; padding: 6px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root" class="hud-hidden">
+    <!-- Top Telemetry Bar -->
+    <div class="top-bar" id="top-bar">
+      <div class="telemetry-strip">
+        <div class="tele-chip" data-term="gravity" title="Click to learn about Surface Gravity">
+          <span class="tele-label">Gravity</span>
+          <span class="tele-val" id="hud-gravity">2.50 g</span>
+        </div>
+        <div class="tele-chip" data-term="orbitalVelocity" title="Click to learn about Orbital Speed">
+          <span class="tele-label">Orbit Speed</span>
+          <span class="tele-val" id="hud-vorb">17.7 km/s</span>
+        </div>
+        <div class="tele-chip" data-term="deltaV" title="Click to learn about Delta-v">
+          <span class="tele-label">Req Δv</span>
+          <span class="tele-val" id="hud-dv">20.1 km/s</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn highlight" id="btn-milestones" type="button">★ <span id="hud-milestones">0/4</span> Goals</button>
+        <button class="icon-btn" id="btn-glossary" type="button">? Lab Guide</button>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- Main Stage + Control Deck -->
+    <div class="workspace-row">
+      <div class="flight-banner hidden" id="flight-banner">
+        <div class="flight-banner-title" id="banner-title">PRE-LAUNCH READY</div>
+        <div class="flight-banner-body" id="banner-body">Tune planet mass or choose a propulsion tech, then press LAUNCH.</div>
+      </div>
+
+      <aside class="control-deck" id="control-deck">
+        <div class="deck-scroll">
+        <!-- Planet Controls -->
+        <div class="deck-section">
+          <div class="section-head">
+            <span class="section-title">Planet Gravity Well</span>
+            <button class="term-help" data-term="gravityWell" type="button">What's this?</button>
+          </div>
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="earth" type="button">Earth 1×M</button>
+            <button class="preset-btn active" data-preset="super" type="button">Super-Earth</button>
+            <button class="preset-btn" data-preset="mega" type="button">Mega-Earth</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>Planet Mass</span>
+              <strong id="val-mass">10.0× Earth</strong>
+            </div>
+            <input type="range" id="slider-mass" min="0.5" max="15" step="0.5" value="10">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>Planet Radius</span>
+              <strong id="val-radius">2.00× Earth</strong>
+            </div>
+            <input type="range" id="slider-radius" min="0.8" max="3.0" step="0.05" value="2.0">
+          </div>
+        </div>
+
+        <!-- Propulsion Selector -->
+        <div class="deck-section">
+          <div class="section-head">
+            <span class="section-title">Launch Technology</span>
+            <button class="term-help" data-term="isp" type="button">Isp?</button>
+          </div>
+          <div class="prop-grid">
+            <button class="prop-btn active" data-prop="chemical" type="button">
+              <span class="prop-name">Chemical</span>
+              <span class="prop-meta">Isp 360s · Classic</span>
+            </button>
+            <button class="prop-btn" data-prop="nuclear" type="button">
+              <span class="prop-name">Nuclear-Thermal</span>
+              <span class="prop-meta">Isp 880s · 2.4× Eff.</span>
+            </button>
+            <button class="prop-btn" data-prop="laser" type="button">
+              <span class="prop-name">Laser-Beam</span>
+              <span class="prop-meta">External Power</span>
+            </button>
+            <button class="prop-btn" data-prop="tether" type="button">
+              <span class="prop-name">Orbital Tether</span>
+              <span class="prop-meta">-48% Δv Catch</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Fuel Weight Gauge -->
+        <div class="deck-section">
+          <div class="section-head">
+            <span class="section-title">Fuel Weight Gauge (100 kg Sat)</span>
+            <button class="term-help" data-term="rocketEquation" type="button">Math?</button>
+          </div>
+          <div class="fuel-gauge-box">
+            <div class="fuel-stat-line">
+              <span class="tele-label">Mass Ratio</span>
+              <span class="fuel-ratio danger" id="gauge-ratio">2,888×</span>
+            </div>
+            <div class="fuel-bar-track">
+              <div class="fuel-bar-fill danger" id="gauge-fill"></div>
+            </div>
+            <div class="fuel-analogy danger" id="gauge-analogy">
+              <strong>MOUNTAIN-SIZED TRAP!</strong> Rocket weighs as much as a mountain just for a 100 kg satellite.
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- Launch Controls -->
+        <div class="deck-section deck-actions-sticky">
+          <div class="action-row">
+            <button class="btn-primary" id="btn-launch" type="button">LAUNCH</button>
+            <button class="btn-secondary" id="btn-reset" type="button">RESET</button>
+            <button class="btn-secondary" id="btn-speed" type="button">1×</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div class="overlay-backdrop" id="title-overlay">
+    <div class="title-card">
+      <div class="blueprint-tag">EXOGEOPHYSICS LAUNCH SIMULATOR</div>
+      <h1 class="title-heading">Super-Earth Escape Lab</h1>
+      <p class="title-sub">
+        On a rocky Super-Earth with 10× Earth's mass, gravity feels only ~2.5× stronger—yet escaping into orbit turns a chemical rocket into a mountain of fuel!
+      </p>
+      <div class="title-highlights">
+        <div class="hl-item">
+          <strong>Tune Worlds</strong>
+          Slide planet mass &amp; radius to reshape gravity wells.
+        </div>
+        <div class="hl-item">
+          <strong>Rocket Math</strong>
+          Watch fuel weight explode exponentially in real time.
+        </div>
+        <div class="hl-item">
+          <strong>4 Launchers</strong>
+          Test Chemical, Nuclear, Laser-Beam &amp; Orbital Tether.
+        </div>
+      </div>
+      <button class="btn-primary start-cta" id="btn-start" type="button">ENTER LAUNCH LAB</button>
+    </div>
+  </div>
+
+  <!-- Guided Wizard / Concept Explanation Floating Card -->
+  <div class="wizard-dock hidden" id="concept-modal">
+    <div class="modal-card">
+      <div class="modal-kicker" id="modal-kicker">MISSION BRIEFING · STEP 1 OF 3</div>
+      <h2 class="modal-title" id="modal-title">Welcome, Launch Engineer!</h2>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="modal-callout" id="modal-callout"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Milestones / Glossary Modal -->
+  <div class="modal-backdrop hidden" id="guide-modal">
+    <div class="modal-card">
+      <div class="modal-kicker" id="guide-kicker">EXOGEOPHYSICS FIELD GUIDE</div>
+      <h2 class="modal-title" id="guide-title">Lab Goals &amp; Glossary</h2>
+      <div class="glossary-list" id="guide-list"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-replay-tour" type="button">Replay Tour</button>
+        <button class="btn-primary" id="btn-close-guide" type="button" style="min-height: 38px; padding: 6px 18px; font-size: 14px;">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

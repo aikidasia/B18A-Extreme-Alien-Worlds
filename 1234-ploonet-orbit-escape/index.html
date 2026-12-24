@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ploonet Orbit Escape</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #050814;
+      --panel-bg: rgba(9, 15, 32, 0.86);
+      --panel-bg-strong: rgba(8, 13, 28, 0.94);
+      --border-cyan: rgba(56, 217, 255, 0.38);
+      --border-amber: rgba(255, 184, 77, 0.5);
+      --cyan: #38d9ff;
+      --emerald: #34f5a8;
+      --amber: #ffb84d;
+      --coral: #ff6470;
+      --violet: #a78bfa;
+      --text-main: #eef6ff;
+      --text-dim: #9ab3d1;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Shared glass panel */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: rgba(20, 34, 66, 0.9);
+      border: 1px solid rgba(56, 217, 255, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(32, 54, 102, 0.96);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 217, 255, 0.25);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(14, 165, 233, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #38bdf8, #3b82f6);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border-color: #6ee7b7;
+      color: #ffffff;
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: #fcd34d;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: rgba(153, 27, 27, 0.85);
+      border-color: var(--coral);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      min-height: 36px;
+      font-size: 13px;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      max-width: 62%;
+    }
+
+    .mission-pill {
+      padding: 8px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .mission-goal {
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .stats-pill {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-val.cyan { color: var(--cyan); }
+    .stat-val.emerald { color: var(--emerald); }
+    .stat-val.amber { color: var(--amber); }
+
+    .fuel-bar-wrap {
+      width: 84px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .fuel-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan));
+      width: 100%;
+      transition: width 0.15s ease;
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    #top-region {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    /* Center-top notification / wizard / alert stack */
+    #banner-stack {
+      width: min(560px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .wizard-banner {
+      width: 100%;
+      padding: 11px 15px;
+      border-color: var(--cyan);
+      background: rgba(8, 17, 38, 0.93);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .wizard-text {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wizard-step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+    }
+
+    .wizard-msg {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .toast-banner {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      background: rgba(11, 24, 52, 0.94);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .toast-banner.warn {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .toast-banner.danger {
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    /* Flare Offline Alert Bar */
+    #flare-alert {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(68, 22, 12, 0.94);
+      border: 1px solid var(--amber);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 0 22px rgba(255, 160, 40, 0.35);
+    }
+
+    /* Bottom HUD Dock */
+    #bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #telemetry-card {
+      padding: 10px 13px;
+      min-width: 230px;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tele-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tele-moon-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      background: rgba(56, 217, 255, 0.16);
+      border: 1px solid rgba(56, 217, 255, 0.5);
+      color: var(--cyan);
+    }
+
+    .status-badge.bound {
+      background: rgba(255, 184, 77, 0.18);
+      border-color: rgba(255, 184, 77, 0.6);
+      color: var(--amber);
+    }
+
+    .status-badge.stabilizing {
+      background: rgba(52, 245, 168, 0.18);
+      border-color: rgba(52, 245, 168, 0.65);
+      color: var(--emerald);
+    }
+
+    .status-badge.ploonet {
+      background: rgba(52, 245, 168, 0.3);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .tele-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .tele-cell {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tele-hint {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.25;
+    }
+
+    .lock-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .lock-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.12s linear;
+    }
+
+    /* Controls Dock */
+    #controls-dock {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .dock-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      text-align: right;
+    }
+
+    .warp-btn.active {
+      background: rgba(56, 217, 255, 0.25);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* Fullscreen Modal Backdrop (Title, Concept Popup, Diagnostic Puzzle, Glossary, End Screen) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 16, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    /* Title screen keeps live world clearly visible */
+    #title-screen {
+      background: radial-gradient(circle at center, rgba(5, 10, 26, 0.32) 0%, rgba(4, 8, 20, 0.78) 100%);
+      backdrop-filter: blur(1px);
+    }
+
+    .title-card {
+      width: min(640px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 24px 26px;
+      background: rgba(7, 13, 30, 0.88);
+      border: 1px solid rgba(56, 217, 255, 0.52);
+      border-radius: 18px;
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.72), 0 0 40px rgba(56, 217, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 52%, #ffb84d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 16px rgba(56, 217, 255, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      text-align: left;
+    }
+
+    .scenario-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(16, 27, 56, 0.85);
+      border: 1px solid rgba(56, 217, 255, 0.28);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .scenario-card:hover, .scenario-card.selected {
+      background: rgba(25, 45, 88, 0.95);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 217, 255, 0.24);
+    }
+
+    .scenario-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .scenario-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .scenario-tag {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .modal-card {
+      width: min(540px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 22px;
+      background: var(--panel-bg-strong);
+      border: 1px solid var(--cyan);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      color: var(--cyan);
+    }
+
+    .modal-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .concept-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(56, 217, 255, 0.08);
+      border-left: 3px solid var(--amber);
+      font-size: 14px;
+      line-height: 1.45;
+      color: #dbeafe;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Diagnostic Puzzle UI */
+    .puzzle-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(12, 22, 46, 0.9);
+      border: 1px solid rgba(255, 184, 77, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .freq-bar {
+      position: relative;
+      height: 36px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(56, 217, 255, 0.35);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .freq-target {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(52, 245, 168, 0.28);
+      border-left: 2px solid var(--emerald);
+      border-right: 2px solid var(--emerald);
+    }
+
+    .freq-cursor {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 6px;
+      margin-left: -3px;
+      background: var(--amber);
+      border-radius: 3px;
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    .node-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .power-node {
+      padding: 12px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 217, 255, 0.4);
+      background: rgba(20, 34, 66, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .power-node.on {
+      background: rgba(52, 245, 168, 0.22);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Glossary List */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 56dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .glossary-entry {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(16, 28, 56, 0.78);
+      border: 1px solid rgba(56, 217, 255, 0.22);
+    }
+
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    /* Mobile / Narrow Responsive Adjustments */
+    @media (max-width: 780px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #top-hud {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .hud-left-group {
+        max-width: 100%;
+        justify-content: space-between;
+      }
+      .hud-right-group {
+        justify-content: flex-end;
+      }
+      .mission-pill {
+        padding: 6px 10px;
+        flex: 1 1 auto;
+      }
+      .mission-title { font-size: 12px; }
+      .mission-goal { display: none; }
+      .stats-pill {
+        padding: 6px 10px;
+        gap: 10px;
+      }
+      #bottom-hud {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      #telemetry-card {
+        max-width: 100%;
+        min-width: 0;
+        padding: 8px 10px;
+      }
+      .tele-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px 6px;
+      }
+      #controls-dock {
+        align-items: stretch;
+        padding: 8px 10px;
+      }
+      .dock-row {
+        justify-content: center;
+      }
+      .dock-hint {
+        text-align: center;
+      }
+      .btn {
+        font-size: 13px;
+        padding: 8px 10px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Landscape phone: keep title card and gameplay HUD ultra compact so everything fits in 390px height */
+      .title-card {
+        padding: 12px 16px;
+        gap: 8px;
+      }
+      .title-eyebrow {
+        font-size: 10px;
+      }
+      .title-heading {
+        font-size: 24px;
+      }
+      .title-subtitle {
+        display: none;
+      }
+      .scenario-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+      }
+      .scenario-card {
+        padding: 6px 8px;
+      }
+      .scenario-name {
+        font-size: 12px;
+      }
+      .scenario-tag {
+        display: none;
+      }
+      #top-region {
+        gap: 4px;
+      }
+      #top-hud {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-left-group {
+        flex-wrap: nowrap;
+        max-width: none;
+        gap: 6px;
+      }
+      .hud-right-group {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .mission-pill {
+        padding: 4px 8px;
+      }
+      .stats-pill {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .stat-val {
+        font-size: 12px;
+      }
+      .wizard-banner {
+        padding: 6px 10px;
+      }
+      .wizard-msg {
+        font-size: 12px;
+        line-height: 1.25;
+      }
+      #bottom-hud {
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      #telemetry-card {
+        max-width: 230px;
+        min-width: 185px;
+        padding: 5px 8px;
+        gap: 3px;
+      }
+      .tele-grid {
+        gap: 2px 8px;
+        font-size: 11px;
+      }
+      #controls-dock {
+        padding: 5px 8px;
+        gap: 4px;
+      }
+      .btn-sm {
+        min-height: 30px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .tele-hint, .dock-hint {
+        display: none;
+      }
+      .mission-goal {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <div id="top-region">
+    <!-- TOP HUD BAR -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-left-group">
+        <div class="panel mission-pill interactive">
+          <div class="mission-title" id="hud-mission-title">SCENARIO 1</div>
+          <div class="mission-goal" id="hud-mission-goal">Guide Luna-I into the green Ploonet Orbit Zone.</div>
+        </div>
+        <div class="panel stats-pill interactive">
+          <div class="stat-item">
+            <span class="stat-label">Science</span>
+            <span class="stat-val emerald" id="hud-score">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Fuel (Δv)</span>
+            <span class="stat-val cyan" id="hud-fuel">100%</span>
+            <div class="fuel-bar-wrap"><div class="fuel-bar-fill" id="hud-fuel-bar"></div></div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Ploonets</span>
+            <span class="stat-val amber" id="hud-ploonets">0/1</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right-group interactive">
+        <button class="btn btn-sm" id="btn-glossary" title="Open Astronomy Field Guide">Field Guide</button>
+        <button class="btn btn-sm" id="btn-mute" title="Toggle Sound">SFX: ON</button>
+        <button class="btn btn-sm" id="btn-retry" title="Restart Scenario">Retry</button>
+        <button class="btn btn-sm" id="btn-menu" title="Scenario Menu">Menu</button>
+      </div>
+    </div>
+
+    <!-- CENTER-TOP BANNERS (Tutorial Wizard, Toasts, Solar Flare Alert) -->
+    <div id="banner-stack">
+      <div id="wizard-banner" class="panel wizard-banner interactive hidden">
+        <div class="wizard-text">
+          <div class="wizard-step-tag" id="wizard-step-tag">GUIDED STEP 1/3</div>
+          <div class="wizard-msg" id="wizard-msg">Watch the Hot Jupiter spiral inward and shrink its Hill Sphere.</div>
+        </div>
+        <button class="btn btn-sm btn-primary" id="btn-wizard-next">Got It</button>
+      </div>
+
+      <div id="flare-alert" class="interactive hidden">
+        <div class="wizard-text">
+          <div class="wizard-step-tag" style="color:#ffd166;">SOLAR FLARE INTERFERENCE</div>
+          <div class="wizard-msg" style="font-size:13px;">Orbit sensors offline! Run a quick diagnostic reboot to restore prediction arcs.</div>
+        </div>
+        <button class="btn btn-sm btn-amber" id="btn-reboot-sensors">Reboot Sensors</button>
+      </div>
+
+      <div id="toast-banner" class="toast-banner hidden"></div>
+    </div>
+    </div>
+
+    <!-- BOTTOM HUD DOCK -->
+    <div id="bottom-hud" class="hidden">
+      <div id="telemetry-card" class="panel interactive">
+        <div class="tele-header">
+          <span class="tele-moon-name" id="tele-moon-name">Luna-I</span>
+          <span class="status-badge bound" id="tele-status">BOUND TO GIANT</span>
+        </div>
+        <div class="tele-grid">
+          <div class="tele-cell">
+            <span class="stat-label">Orbit (a)</span>
+            <span class="stat-val" id="tele-sma">-- AU</span>
+          </div>
+          <div class="tele-cell">
+            <span class="stat-label">Shape (e)</span>
+            <span class="stat-val" id="tele-ecc">--</span>
+          </div>
+          <div class="tele-cell">
+            <span class="stat-label">Hill Ratio</span>
+            <span class="stat-val" id="tele-hill">--</span>
+          </div>
+          <div class="tele-cell">
+            <span class="stat-label">Rings</span>
+            <span class="stat-val emerald" id="tele-rings">0</span>
+          </div>
+        </div>
+        <div class="lock-bar-wrap" id="tele-lock-wrap">
+          <div class="lock-bar-fill" id="tele-lock-bar"></div>
+        </div>
+        <div class="tele-hint" id="tele-hint">Orbiting inside the Hill Sphere. Wait for migration or burn Prograde!</div>
+      </div>
+
+      <div id="controls-dock" class="panel interactive">
+        <div class="dock-row">
+          <button class="btn btn-sm btn-primary" id="btn-prograde" title="Speed up along orbit (W / Up)">+v Prograde</button>
+          <button class="btn btn-sm" id="btn-retrograde" title="Slow down along orbit (S / Down)">-v Retro</button>
+          <button class="btn btn-sm" id="btn-rad-out" title="Push outward from star (D / Right)">Outward</button>
+          <button class="btn btn-sm" id="btn-rad-in" title="Push inward toward star (A / Left)">Inward</button>
+          <button class="btn btn-sm btn-emerald hidden" id="btn-shepherd" title="Shepherd nearby debris into planetary rings (E)">Shepherd Rings</button>
+          <button class="btn btn-sm hidden" id="btn-switch-moon" title="Switch active moon (Tab)">Next Moon</button>
+        </div>
+        <div class="dock-row">
+          <button class="btn btn-sm warp-btn" data-warp="0" id="btn-pause">Pause</button>
+          <button class="btn btn-sm warp-btn" data-warp="0.5">0.5×</button>
+          <button class="btn btn-sm warp-btn active" data-warp="1">1×</button>
+          <button class="btn btn-sm warp-btn" data-warp="2">2×</button>
+        </div>
+        <div class="dock-hint" id="dock-hint">Tip: Drag from the moon to aim a custom burn vector, or use thruster buttons.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <div id="title-screen" class="modal-backdrop">
+    <div class="title-card">
+      <div class="title-eyebrow">K–12 Three-Body Orbital Mechanics Simulator</div>
+      <h1 class="title-heading">PLOONET ORBIT ESCAPE</h1>
+      <p class="title-subtitle">
+        A migrating Hot Jupiter is spiraling toward its star, shrinking its gravitational <strong>Hill Sphere</strong>.
+        Guide its escaping giant moons onto safe independent orbits to become <strong>Ploonets</strong>—and shepherd tidal debris into gleaming planetary rings!
+      </p>
+
+      <div class="scenario-grid" id="title-scenario-grid"></div>
+
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
+        <button class="btn btn-primary" id="btn-start-game" style="padding:12px 28px; font-size:16px;">Launch Simulation</button>
+        <button class="btn" id="btn-title-glossary">Astronomy Field Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL CONCEPT POPUP MODAL -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-step-tag" id="concept-tag">NEW ASTRONOMY CONCEPT</div>
+      <h2 class="modal-title" id="concept-title">What is a Hill Sphere?</h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="concept-box" id="concept-realworld"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-concept-close">Continue Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGNOSTIC REBOOT PUZZLE MODAL -->
+  <div id="puzzle-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-step-tag" style="color:var(--amber);">SHIP DIAGNOSTIC REBOOT</div>
+      <h2 class="modal-title" id="puzzle-title">Calibrate Orbit Sensors</h2>
+      <p class="modal-body" id="puzzle-desc"></p>
+      <div class="puzzle-box" id="puzzle-content"></div>
+      <div class="modal-actions">
+        <button class="btn btn-sm" id="btn-puzzle-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY / FIELD GUIDE MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-step-tag">K–12 ASTRODYNAMICS FIELD GUIDE</div>
+      <h2 class="modal-title">Space Terms in Plain English</h2>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-glossary-close">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION END MODAL (Victory / Failure) -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-step-tag" id="end-tag">MISSION COMPLETE</div>
+      <h2 class="modal-title" id="end-title">Ploonet Orbit Stabilized!</h2>
+      <p class="modal-body" id="end-body"></p>
+      <div class="concept-box" id="end-stats"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-end-menu">Scenario Menu</button>
+        <button class="btn" id="btn-end-retry">Replay</button>
+        <button class="btn btn-emerald" id="btn-end-next">Next Scenario</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
